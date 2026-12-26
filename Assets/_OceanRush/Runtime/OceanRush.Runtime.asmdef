@@ -1,0 +1,5 @@
+{
+    "name": "OceanRush.Runtime",
+    "rootNamespace": "OceanRush",
+    "references": ["Unity.InputSystem", "UnityEngine.UI"]
+}

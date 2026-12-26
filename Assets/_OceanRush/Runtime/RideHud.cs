@@ -1,0 +1,93 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace OceanRush
+{
+    // All graphics stay within the scene's safe area. Touch input is handled separately.
+    internal sealed class RideHud
+    {
+        private readonly RectTransform root, fill;
+        private readonly Text speed, action, score, result;
+        private readonly RectTransform retry;
+        private int oldScore=-1, oldPending=-1;
+        private Grade previous;
+        private int lastSpeed = -1;
+
+        private static RectTransform Box(string name, Transform parent, float x, float y, float w, float h)
+        {
+            var r = (RectTransform)new GameObject(name,typeof(RectTransform)).transform;
+            r.SetParent(parent,false);
+            r.anchorMin = new Vector2(x,y);
+            r.anchorMax = new Vector2(x+w,y+h);
+            r.offsetMin = r.offsetMax = Vector2.zero;
+            return r;
+        }
+
+        private static void ColorBox(RectTransform r, Color c)
+        {
+            var image = r.gameObject.AddComponent<Image>();
+            image.raycastTarget = false;
+            image.color = c;
+        }
+
+        private static Text Label(RectTransform r)
+        {
+            var text = r.gameObject.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.alignment = TextAnchor.MiddleCenter;
+            text.fontStyle = FontStyle.Bold;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 6;
+            text.resizeTextMaxSize = 64;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        public RideHud(Transform parent)
+        {
+            root = Box("Ride instruments",parent,0,0,1,1);
+            var plate = Box("Telemetry",root,.025f,.86f,.205f,.1f);
+            ColorBox(plate,new Color(.015f,.09f,.15f,.82f));
+            speed = Label(Box("Speed",plate,.04f,.32f,.44f,.55f));
+            action = Label(Box("Takeoff",plate,.51f,.38f,.43f,.39f));
+            var bar = Box("Charge",plate,.06f,.13f,.88f,.077f);
+            ColorBox(bar,new Color(1,1,1,.22f));
+            fill = Box("Available",bar,0,0,1,1);
+            ColorBox(fill,new Color(.25f,1,.85f));
+            score=Label(Box("Score",root,.74f,.88f,.23f,.066f));
+            score.color=new Color(.02f,.12f,.21f);
+            result=Label(Box("Landing",root,.31f,.82f,.38f,.07f));
+            result.color=new Color(.02f,.15f,.24f);
+            retry=Box("Retry",root,.31f,.12f,.38f,.099f);
+            ColorBox(retry,new Color(.025f,.12f,.2f,.88f));
+            Label(Box("Retry prompt",retry,.04f,.12f,.92f,.76f)).text="TEKRAR • DOKUN / R";
+            retry.gameObject.SetActive(false);
+        }
+
+        public void Refresh(SurfMotion motion, LaunchMode mode)
+        {
+            var l=motion.Landing;
+            if(oldScore!=l.Score || oldPending!=l.Pending)
+            {
+                oldScore=l.Score;
+                oldPending=l.Pending;
+                score.text=l.Pending>0 ? $"{l.Score}  +{l.Pending}" : $"{l.Score} PUAN";
+            }
+            if(previous!=l.Result)
+            {
+                previous=l.Result;
+                result.text=previous==Grade.None ? "" : $"{previous.ToString().ToUpperInvariant()}  {l.Error:F2}°";
+                result.color=l.Fallen?Color.white:new Color(.02f,.15f,.24f);
+                retry.gameObject.SetActive(l.Fallen);
+            }
+            int value = Mathf.RoundToInt(motion.Speed*3.6f);
+            if (value != lastSpeed) { speed.text = value + " km/h"; lastSpeed = value; }
+            fill.anchorMax = new Vector2(motion.Energy,1);
+            action.text = l.Fallen ? "DÜŞÜŞ" : motion.Flying ? "HAVADA" :
+                mode == LaunchMode.Release && motion.NearCrest ? "BIRAK" :
+                motion.Boosting ? "TURBO" : mode == LaunchMode.Natural ? "DOĞAL" : "MANUEL";
+        }
+
+        public void Dispose() { if (root) Object.Destroy(root.gameObject); }
+    }
+}

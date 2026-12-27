@@ -1,0 +1,171 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using System.IO;
+
+namespace OceanRush
+{
+    public sealed partial class SurfRide
+    {
+        public bool testingLegacy {get; private set;}
+        bool automated;
+        public BayRoute route {get; private set;}
+        BayStore store;
+        BaySave profile;
+        BayLevel[] levels;
+        BayLevel level;
+        int selected=-1,earned;
+        bool lobby,finished,primary;
+        RectTransform sheet,rail;
+        Text hint,metrics,home;
+        float nextHud;
+        public int Points => route.Points(motion);
+        public bool Done => finished;
+        public bool Passed => primary;
+        public bool Lobby => lobby;
+        public int OpenLevels => profile.unlocked;
+
+        void InitializeBay(Transform safe)
+        {
+#if UNITY_EDITOR
+            testingLegacy=UnityEditor.SessionState.GetBool("OceanRush.PreviewActive",false);
+#endif
+            automated=testingLegacy;
+            levels=BayCatalog.Read();
+            store=new BayStore(Path.Combine(Application.persistentDataPath,"oceanrush.json"));
+            profile=testingLegacy?BaySave.Fresh():store.Load();
+            route=new BayRoute { Width=1.8f,Seed=seed };
+            BuildAudio(); BuildBay(); BuildExplore();
+            BuildPanel(safe);
+            lobby=!testingLegacy;
+            RefreshPanel();
+        }
+        void Persist()
+        {
+            if(automated) return;
+            try { store.Save(profile); }
+            catch(IOException ex) { Debug.LogWarning("Ocean Rush save failed: "+ex.Message); }
+        }
+        public void PlayCourse(int index)
+        {
+            if(index>=0 && !profile.CanPlay(index)) return;
+            mode=index>=0?SessionMode.Career:index==-2?SessionMode.Sprint:index==-3?SessionMode.Practice:SessionMode.Endless;
+            if(index>=0) profile.world=index/20;
+            notice="";
+            testingLegacy=false;
+            selected=index;
+            level=index<0?null:levels[index];
+            waveStyle=level?.style??(WaveStyle)profile.world;
+            seed=Exploring?137:level?.seed??Random.Range(0,997);
+            launchMode=LaunchMode.Natural;
+            lobby=false;
+            Restart();
+        }
+        void ResetBay()
+        {
+            FinishSample();
+            runId=profile.paidRun+1;deltaXp=deltaCoins=0;
+            finished=primary=false; earned=0; nextHud=0;
+            route=new BayRoute{Width=level?.width??1.8f,Seed=seed,World=profile.world};
+            motion.Profile=new BreakProfile(waveStyle,seed,mode==SessionMode.Endless && !testingLegacy,profile.world);
+            ResetExplore();
+            RefreshPanel();
+        }
+        void BayStep(float dt,bool wasFlying)
+        {
+            bool landed=wasFlying && !motion.Flying;
+            var l=motion.Landing;
+            if(landed && !l.Fallen)
+            {
+                if(l.Error<20) route.Clean++;
+                if(l.LandedTrick==Trick.Front || l.LandedTrick==Trick.Back) route.Flips++;
+            }
+            if(Mathf.Abs(motion.Lateral)>1.2f) route.Turned=true;
+            bool collect=!testingLegacy && !l.Fallen && route.Collect(motion.Distance,motion.Lateral,Exploring && power==1);
+            ExploreStep();
+            MoveBay(dt);
+            SoundStep(!wasFlying && motion.Flying,landed,collect);
+            if(l.Fallen || (level!=null && motion.Time>=level.seconds && !motion.Flying) || ((mode==SessionMode.Sprint || Exploring) && motion.Time>=60))
+            {
+                FinishSample();
+                if(!l.Fallen && level!=null)
+                {
+                    finished=true;
+                    foreach(var g in level.goals)
+                        if(route.Count(g.kind,motion)>=g.count) earned++;
+                    primary=route.Count(level.goals[0].kind,motion)>=level.goals[0].count;
+                }
+                if(!l.Fallen && (mode==SessionMode.Sprint || Exploring)) finished=true;
+                if(primary) SaveTrace();
+                if(finished) page=Page.Result;
+                BankRun();
+                RefreshPanel();
+            }
+            else if(!Exploring && mode!=SessionMode.Practice && Points>profile.record && (landed || collect))
+            {
+                profile.record=Points;
+            }
+            if(motion.Time>=nextHud || collect || landed)
+            {
+                nextHud=(float)motion.Time+.12f;
+                metrics.text=$"{(int)motion.Distance} m    /    {route.Stars} {L("YILDIZ","STARS")}    /    ×{l.Combo}";
+                if(level!=null) hint.text=$"{Mathf.Max(0,level.seconds-(int)motion.Time)} s    {Coach()}\n{Goals()}";
+                else if(mode==SessionMode.Sprint) hint.text=$"{Mathf.Max(0,60-(int)motion.Time)} s   •   {Points}";
+                else hint.text=motion.Time<8?(profile.leftHand?L("Sağ • yön     Sol • hız","Right • steer     Left • boost"):L("Sol • yön     Sağ • hız","Left • steer     Right • boost")):WorldName;
+                if(Exploring) hint.text=ExploreHint();
+                else if(discoveryUntil>motion.Time) hint.text=discovery;
+                else if(l.Fallen) hint.text=$"+{deltaCoins} {L("altın","gold")}   +{deltaXp} XP";
+            }
+        }
+        string Coach()
+        {
+            if(profile.english) return level.hintEn;
+            if(!profile.leftHand) return level.hint;
+            return selected switch
+            {
+                0=>"Sağ tarafta yana sürükle, altın yıldızları izle.",
+                1=>"Solda basılı tut, tepeye hızla gir ve havalan.",
+                2=>"Havalanınca solda yukarı veya aşağı kaydır.",
+                3=>"Havada sağdan küçük düzeltmeler yap. 20° altına in.",
+                4=>"Havada solda yatay kaydır veya basılı tut. İki iniş bağla.",
+                _=>level.hint
+            };
+        }
+        void BankRun()
+        {
+            if(mode==SessionMode.Practice || lobby || testingLegacy) return;
+            if(Exploring)
+            {
+                if(finished && Points>profile.exploreBest) { profile.exploreBest=Points; Persist(); }
+                return;
+            }
+            int gold=profile.coins,xp=profile.xp;
+            if(profile.Settle(runId,finished?selected:-1,earned,primary,Points,route.Stars,motion.Landing.Tricks,motion.Landing.BestCombo,System.DateTime.UtcNow))
+            {
+                deltaCoins=profile.coins-gold;deltaXp=profile.xp-xp;
+                Persist();
+            }
+        }
+        string NameOf(string kind)=>profile.english?kind:kind switch{
+            "jump"=>"Kalkış","land"=>"İniş","trick"=>"Numara","flip"=>"Takla","turn"=>"Dönüş",
+            "stars"=>"Yıldız","clean"=>"Hassas iniş","combo"=>"Kombo","distance"=>"Metre",_=>"Puan"
+        };
+        string Goals()
+        {
+            string s="";
+            foreach(var g in level.goals)
+                s+=$"   {NameOf(g.kind)} {Mathf.Min(route.Count(g.kind,motion),g.count)}/{g.count}";
+            return s;
+        }
+        static readonly Color Ink=new Color(.025f,.10f,.17f,.94f);
+        static readonly Color Aqua=new Color(.17f,.93f,.77f);
+        static Text Line(Transform parent,string key,float x,float y,float w,float h,Color color,bool box=false)
+        {
+            var rect=RideHud.Box(key,parent,x,y,w,h);
+            if(box) RideHud.ColorBox(rect,color);
+            var label=RideHud.Label(box?RideHud.Box("Text",rect,.04f,.15f,.92f,.7f):rect);
+            label.color=box?Color.white:color;
+            return label;
+        }
+    }
+}

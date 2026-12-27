@@ -13,7 +13,7 @@ namespace OceanRush
         private Grade previous;
         private int lastSpeed = -1;
 
-        private static RectTransform Box(string name, Transform parent, float x, float y, float w, float h)
+        internal static RectTransform Box(string name, Transform parent, float x, float y, float w, float h)
         {
             var r = (RectTransform)new GameObject(name,typeof(RectTransform)).transform;
             r.SetParent(parent,false);
@@ -23,14 +23,14 @@ namespace OceanRush
             return r;
         }
 
-        private static void ColorBox(RectTransform r, Color c)
+        internal static void ColorBox(RectTransform r, Color c)
         {
             var image = r.gameObject.AddComponent<Image>();
             image.raycastTarget = false;
             image.color = c;
         }
 
-        private static Text Label(RectTransform r)
+        internal static Text Label(RectTransform r)
         {
             var text = r.gameObject.AddComponent<Text>();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -43,6 +43,9 @@ namespace OceanRush
             return text;
         }
 
+        Text retryLabel;
+        public bool English;
+        public void Translate(bool en) { English=en; oldScore=-1; retryLabel.text=en?"RETRY • TAP / R":"TEKRAR • DOKUN / R"; }
         public RideHud(Transform parent)
         {
             root = Box("Ride instruments",parent,0,0,1,1);
@@ -54,40 +57,49 @@ namespace OceanRush
             ColorBox(bar,new Color(1,1,1,.22f));
             fill = Box("Available",bar,0,0,1,1);
             ColorBox(fill,new Color(.25f,1,.85f));
-            score=Label(Box("Score",root,.74f,.88f,.23f,.066f));
-            score.color=new Color(.02f,.12f,.21f);
-            result=Label(Box("Landing",root,.31f,.82f,.38f,.07f));
+            var scorePlate=Box("Points",root,.74f,.88f,.235f,.075f);
+            ColorBox(scorePlate,new Color(.025f,.10f,.17f,.94f));
+            score=Label(Box("Score",scorePlate,.04f,.14f,.92f,.72f));
+            score.color=Color.white;
+            result=Label(Box("Landing",root,.31f,.765f,.38f,.07f));
             result.color=new Color(.02f,.15f,.24f);
-            retry=Box("Retry",root,.31f,.12f,.38f,.099f);
+            retry=Box("Retry",root,.31f,.15f,.38f,.099f);
             ColorBox(retry,new Color(.025f,.12f,.2f,.88f));
-            Label(Box("Retry prompt",retry,.04f,.12f,.92f,.76f)).text="TEKRAR • DOKUN / R";
+            retryLabel=Label(Box("Retry prompt",retry,.04f,.12f,.92f,.76f)); Translate(false);
             retry.gameObject.SetActive(false);
         }
 
-        public void Refresh(SurfMotion motion, LaunchMode mode)
+        public void Refresh(SurfMotion motion, LaunchMode mode,int total)
         {
             var l=motion.Landing;
-            if(oldScore!=l.Score || oldPending!=l.Pending)
+            if(oldScore!=total || oldPending!=l.Pending)
             {
-                oldScore=l.Score;
+                oldScore=total;
                 oldPending=l.Pending;
-                score.text=l.Pending>0 ? $"{l.Score}  +{l.Pending}" : $"{l.Score} PUAN";
+                score.text=l.Pending>0 ? $"{total}  +{l.Pending}" : $"{total} {(English?"PTS":"PUAN")}";
             }
             if(previous!=l.Result)
             {
                 previous=l.Result;
-                result.text=previous==Grade.None ? "" : $"{previous.ToString().ToUpperInvariant()}  {l.Error:F2}°";
+                string grade=English?previous.ToString().ToUpperInvariant():previous switch{
+                    Grade.Perfect=>"KUSURSUZ",Grade.Excellent=>"HARİKA",Grade.Great=>"ÇOK İYİ",
+                    Grade.Good=>"İYİ",Grade.Rough=>"SERT",Grade.Wipeout=>"DÜŞÜŞ",_=>""};
+                result.text=previous==Grade.None ? "" : $"{grade}  {l.Error:F2}°";
                 result.color=l.Fallen?Color.white:new Color(.02f,.15f,.24f);
                 retry.gameObject.SetActive(l.Fallen);
             }
+            if(motion.Flying)
+                result.text=l.PendingTrick switch {Trick.Spin=>"360°",Trick.Front=>English?"FRONT FLIP":"ÖN TAKLA",Trick.Back=>English?"BACK FLIP":"ARKA TAKLA",Trick.Grab=>English?"TOE GRAB":"ÖN TUTUŞ",Trick.Heel=>English?"HEEL GRAB":"ARKA TUTUŞ",_=>""};
+            if(motion.Flying && l.Chain>1) result.text+="  ×"+l.Chain;
             int value = Mathf.RoundToInt(motion.Speed*3.6f);
             if (value != lastSpeed) { speed.text = value + " km/h"; lastSpeed = value; }
             fill.anchorMax = new Vector2(motion.Energy,1);
-            action.text = l.Fallen ? "DÜŞÜŞ" : motion.Flying ? "HAVADA" :
+            action.text = English ? (l.Fallen?"WIPEOUT":motion.Flying?"AIR":mode==LaunchMode.Release && motion.NearCrest?"LET GO":motion.Boosting?"BOOST":mode==LaunchMode.Natural?"AUTO":"MANUAL") : l.Fallen ? "DÜŞÜŞ" : motion.Flying ? "HAVADA" :
                 mode == LaunchMode.Release && motion.NearCrest ? "BIRAK" :
                 motion.Boosting ? "TURBO" : mode == LaunchMode.Natural ? "DOĞAL" : "MANUEL";
         }
 
+        public void Visible(bool value) => root.gameObject.SetActive(value);
         public void Dispose() { if (root) Object.Destroy(root.gameObject); }
     }
 }

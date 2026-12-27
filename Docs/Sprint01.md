@@ -103,5 +103,5 @@
   - Önkoşul · DEV-002, DEV-004, DEV-019
   - Kabul · APK kuruluyor, açılıyor, iki parmakla sürüş, düşüş, yeniden deneme ve arka plandan dönüş fiziksel cihazda kaydedildi.
   - 26.12.2026 · APK üretildi ve v2 imzası doğrulandı. Yerel çıktı `Builds/OceanRush.apk`, ARM64 IL2CPP, hedef API 36, com.oceanrush.prototype 0.1.0.
-  - **Neden açık?** ADB sunucusuna 5037 üzerinden bağlanılamadı. 5049 üzerinden başlatılan sunucu bağlı cihaz listelemedi. x86_64 emülatöründe donanım hızlandırması kullanılamadı (`emulator -accel-check` sonucu 6). Yazılımsal denemede de ADB bağlantısı kurulamadı.
-  - **Kapatma koşulu** · ADB'de yetkilendirilmiş bir ARM64 telefona APK'yı kur. Açılış, iki parmakla sürüş, düşüş, dokunarak tekrar ve arka plandan dönüşü cihaz modeli ve Android sürümüyle kaydet. Unity'deki sanal dokunma testi geçti. Telefonda çalıştırma henüz doğrulanmadı.
+  - **İlk deneme** · ADB sunucusuna 5037 üzerinden bağlanılamadı. 5049 üzerinden başlatılan sunucu bağlı cihaz listelemedi. x86_64 emülatöründe donanım hızlandırması kullanılamadı (`emulator -accel-check` sonucu 6). Yazılımsal denemede de ADB bağlantısı kurulamadı.
+  - 26.12.2026 · Kullanıcı oyunu telefonunda denedi ve sorun görmedi. Kurulum ve açılış doğrulandı. İki parmakla sürüş, düşüş, dokunarak yeniden başlama ve arka plandan dönüş için ayrı sonuç bekleniyor.

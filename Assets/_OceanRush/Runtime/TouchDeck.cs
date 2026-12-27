@@ -1,0 +1,148 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using Touch=UnityEngine.InputSystem.EnhancedTouch.Touch;
+using Phase=UnityEngine.InputSystem.TouchPhase;
+
+namespace OceanRush
+{
+    public sealed partial class SurfRide
+    {
+        Sprite round,disc,ring;
+        RectTransform steeringPad,skillPad,thumb;
+        Text tiltLabel,skillLabel,counter,dragTip,moveLabel;
+        Image skillGlow;
+        float rotation,dragStart,dragAngle;
+        int? dragging;
+        Sprite Mask(float radius,bool hollow=false)
+        {
+            const int size=96;
+            var tex=new Texture2D(size,size,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+            for(int y=0;y<size;y++)
+            for(int x=0;x<size;x++)
+            {
+                float u=Mathf.Max(0,Mathf.Abs(x-47.5f)-47+radius);
+                float v=Mathf.Max(0,Mathf.Abs(y-47.5f)-47+radius);
+                float d=radius-Mathf.Sqrt(u*u+v*v);
+                tex.SetPixel(x,y,new Color(1,1,1,Mathf.Clamp01(d+.5f)*(hollow?Mathf.Clamp01(3-d):1)));
+            }
+            tex.Apply(false,true);
+            var sprite=Sprite.Create(tex,new Rect(0,0,size,size),Vector2.one*.5f,100,0,SpriteMeshType.FullRect,Vector4.one*20);
+            owned.Add(sprite);owned.Add(tex);
+            return sprite;
+        }
+        void Round(RectTransform box)
+        {
+            var img=box.GetComponent<Image>();
+            img.sprite=round;img.type=Image.Type.Sliced;
+        }
+        void BuildControls()
+        {
+            moveLabel=Line(rail,"Move",.30f,.67f,.40f,.068f,Ink,true);
+            moveLabel.color=Aqua;
+            round=Mask(15);
+            Round((RectTransform)moveLabel.transform.parent);disc=Mask(47);ring=Mask(47,true);
+            Round(card);
+            Image Layer(RectTransform parent,Sprite sprite,Color tint,float margin)
+            {
+                var r=RideHud.Box("Pad",parent,margin,margin,1-2*margin,1-2*margin);
+                RideHud.ColorBox(r,tint);var img=r.GetComponent<Image>();img.sprite=sprite;return img;
+            }
+            RectTransform Pad(string key)
+            {
+                var r=RideHud.Box(key,rail,0,0,0,0);
+                Layer(r,disc,new Color(.015f,.08f,.14f,.26f),0);
+                Layer(r,ring,new Color(.9f,1,1,.54f),0);
+                return r;
+            }
+            steeringPad=Pad("Steering");
+            skillPad=Pad("Skills");
+            thumb=Layer(steeringPad,disc,new Color(.8f,1,1,.67f),.34f).rectTransform;
+            skillGlow=Layer(skillPad,disc,new Color(1,.45f,.08f,.15f),.07f);
+            tiltLabel=Line(steeringPad,"Axis",.16f,.14f,.68f,.72f,new Color(1,1,1,.85f));
+            tiltLabel.text="↑\n‹      ›\n↓";
+            skillLabel=Line(skillPad,"Trick signals",.09f,.18f,.82f,.64f,Color.white);
+            counter=Line(card,"Model info",.22f,.302f,.56f,.098f,Aqua);
+            dragTip=Line(sheet,"Turntable",.042f,.042f,.31f,.058f,Ink,true);
+            Round((RectTransform)dragTip.transform.parent);
+        }
+        void Controls(RideCommand action)
+        {
+            bool active=!motion.Landing.Fallen;
+            var skill=motion.Skills;
+            bool tubeZone=motion.Barrels && SurfMotion.InTube(motion.Distance);
+            bool show=active && (tubeZone || skill.Feedback>0 || skill.Loaded || motion.Grabbing);
+            bool changed=moveLabel.transform.parent.gameObject.activeSelf!=show;
+            if(changed)moveLabel.transform.parent.gameObject.SetActive(show);
+            if(show && (motion.Time>=nextHud || changed))
+            {
+                if(motion.Grabbing)moveLabel.text=motion.HeelSide?L("Arka kenar • Bırak","Heel rail • Release"):L("Ön kenar • Bırak","Toe rail • Release");
+                else if(tubeZone)moveLabel.text=$"{skill.TubeSeconds:F1} s  •  {L("Çizgi","Line")} %{Mathf.RoundToInt(skill.CurrentLine*100)}";
+                else if(skill.Loaded)moveLabel.text=L("Yükselişte yukarı çek","Pull up on the rise");
+                else moveLabel.text=skill.Last switch{
+                    SurfaceMove.BottomTurn=>L("Dip dönüşü +100","Bottom turn +100"),
+                    SurfaceMove.Cutback=>L("Tepe dönüşü +175","Cutback +175"),
+                    SurfaceMove.TubeExit=>L("Tüp çıkışı +","Tube exit +")+skill.LastAward,
+                    _=>L("Ritmik hızlanma","Pump boost")};
+            }
+            if(steeringPad.gameObject.activeSelf!=active)
+            { steeringPad.gameObject.SetActive(active);skillPad.gameObject.SetActive(active); }
+            if(!active)return;
+            float radius=Mathf.Min(rail.rect.height*.106f,rail.rect.width*.075f);
+            void Place(RectTransform r,bool left)
+            {
+                var anchor=new Vector2(left?.105f:.895f,.306f);
+                if(r.anchorMin!=anchor || r.anchorMax!=anchor)r.anchorMin=r.anchorMax=anchor;
+                if(!Mathf.Approximately(r.sizeDelta.x,radius*2))r.sizeDelta=Vector2.one*radius*2;
+            }
+            Place(steeringPad,!profile.leftHand);Place(skillPad,profile.leftHand);
+            thumb.anchoredPosition=action.Stick*radius*.63f;
+            skillGlow.color=action.Boost || action.Grab || action.Spin || action.Flip!=0?
+                new Color(.07f,.94f,.81f,.56f):new Color(.08f,.44f,.53f,.16f);
+            skillLabel.text=motion.Flying?L("↑ TAKLA ↓\n‹ 360° ›\nTUT","↑ FLIP ↓\n‹ 360° ›\nGRAB"):L("↑\nHIZ\n↓","↑\nBOOST\n↓");
+        }
+        void RotatePreview(bool tap,Vector2 pos)
+        {
+            if(page!=Page.Shop || shelf==Category.World){dragging=null;return;}
+            var area=Screen.safeArea;
+            if(tap && dragging==null && area.Contains(pos) && pos.x<area.xMin+.39f*area.width)
+            {
+                dragging=-1;
+                foreach(var t in Touch.activeTouches)
+                    if(t.phase==Phase.Began){dragging=t.touchId;break;}
+                dragStart=pos.x;dragAngle=rotation;
+            }
+            if(dragging==null)return;
+            float x=dragStart;
+            bool held=false;
+            if(dragging==-1 && Mouse.current!=null)
+            {held=Mouse.current.leftButton.isPressed;x=Mouse.current.position.ReadValue().x;}
+            else foreach(var t in Touch.activeTouches)
+                if(t.touchId==dragging && t.phase!=Phase.Ended && t.phase!=Phase.Canceled)
+                {held=true;x=t.screenPosition.x;}
+            if(!held){dragging=null;return;}
+            float angle=dragAngle-(x-dragStart)*540/Mathf.Max(1,area.width);
+            if(Mathf.Abs(angle-rotation)<.05f)return;
+            rotation=angle;
+            if(shelf==Category.Board)TurnBoard();
+            else FrameProduct(false);
+        }
+        void TurnBoard()
+        {
+            Vector3 axis=Quaternion.AngleAxis(17,Vector3.right)*Vector3.up;
+            boardHull.SetPositionAndRotation(Deck.position+Vector3.up*2.15f,
+                Quaternion.AngleAxis(rotation,axis)*Quaternion.LookRotation(axis,Vector3.right+Vector3.forward*.16f));
+        }
+        void FrameProduct(bool preview)
+        {
+            var aim=preview?boardHull.position:Deck.position+new Vector3(-.08f,.78f,0);
+            float fit=Mathf.Max(1,1.72f/view.aspect);
+            var eye=aim+fit*(preview?new Vector3(4.95f,.21f,-.15f):Quaternion.Euler(0,rotation,0)*new Vector3(4.32f,.95f,1.46f));
+            // Keep foreground scenery outside the product camera. The closest board edge is over 2m away.
+            view.nearClipPlane=1.4f;
+            view.fieldOfView=42;
+            view.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye)*Quaternion.Euler(0,Mathf.Atan(.398f*view.aspect*.3839f)*Mathf.Rad2Deg,0));
+            sky.position=eye;
+        }
+    }
+}

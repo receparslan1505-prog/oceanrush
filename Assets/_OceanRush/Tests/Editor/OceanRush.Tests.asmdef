@@ -1,6 +1,6 @@
 {
     "name": "OceanRush.Tests",
-    "references": ["OceanRush.Runtime", "Unity.InputSystem", "Unity.InputSystem.TestFramework"],
+    "references": ["OceanRush.Runtime", "Unity.InputSystem", "Unity.InputSystem.TestFramework", "UnityEngine.UI"],
     "includePlatforms": ["Editor"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

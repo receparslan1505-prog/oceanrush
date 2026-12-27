@@ -9,12 +9,12 @@ namespace OceanRush
     public readonly struct RideCommand
     {
         public readonly Vector2 Stick;
-        public readonly bool Boost, Release;
+        public readonly bool Boost, Release, Spin, Grab, Heel;
         public readonly int Flip;
-        public RideCommand(Vector2 stick, bool boost = false, bool release = false, int flip = 0)
+        public RideCommand(Vector2 stick, bool boost = false, bool release = false, int flip = 0, bool spin=false, bool grab=false,bool heel=false)
         {
             Stick = Vector2.ClampMagnitude(stick, 1);
-            Boost = boost;
+            Boost = boost; Spin=spin; Grab=grab; Heel=heel;
             Release = release;
             Flip = Mathf.Clamp(flip,-1,1);
         }
@@ -23,36 +23,41 @@ namespace OceanRush
     // Ownership is assigned on contact, never by the current screen position.
     public sealed class RideInput
     {
+        public bool LeftHand;
+        public float Sensitivity=1;
         private int? left, right;
         private Vector2 origin, stick;
         private bool release;
-        private float startY;
-        private bool swipeUsed;
+        private float startY,startX;
+        private bool spin;
+        private bool swipeUsed,heel;
         private int flip;
         private const int MouseId = -1;
 
         public void Begin(int id, Vector2 position, Rect safe)
         {
             if (!safe.Contains(position) || left == id || right == id) return;
-            if (position.x < safe.center.x)
+            if ((position.x < safe.center.x) != LeftHand)
             {
                 if (left.HasValue) return;
                 left = id;
                 origin = position;
                 stick = Vector2.zero;
             }
-            else if (!right.HasValue) { right=id; startY=position.y; swipeUsed=false; }
+            else if (!right.HasValue) { right=id; heel=position.y>safe.center.y; startX=position.x; startY=position.y; swipeUsed=false; }
         }
 
         public void Move(int id, Vector2 position, float height)
         {
-            if (id == right && !swipeUsed && Mathf.Abs(position.y-startY) > height*.085f)
+            if(id==right && !swipeUsed && Mathf.Abs(position.x-startX)>height*.12f && Mathf.Abs(position.x-startX)>Mathf.Abs(position.y-startY))
+            { spin=true; swipeUsed=true; }
+            else if (id == right && !swipeUsed && Mathf.Abs(position.y-startY) > height*.085f)
             {
                 flip = position.y>startY ? -1 : 1;
                 swipeUsed = true;
             }
             if (id != left) return;
-            var displacement = (position-origin)/Mathf.Max(1, height*.145f);
+            var displacement = (position-origin)*Sensitivity/Mathf.Max(1, height*.145f);
             stick = displacement.normalized * Mathf.InverseLerp(.07f, 1f, displacement.magnitude);
         }
 
@@ -64,7 +69,7 @@ namespace OceanRush
 
         public void Clear()
         {
-            left = right = null;
+            left = right = null; spin=false;
             flip=0;
             stick = Vector2.zero;
             release = false;
@@ -72,7 +77,8 @@ namespace OceanRush
 
         public RideCommand Consume()
         {
-            var command = new RideCommand(stick, right.HasValue, release,flip);
+            var command = new RideCommand(stick, right.HasValue, release,flip,spin,right.HasValue && !swipeUsed,heel);
+            spin=false;
             flip=0;
             release = false;
             return command;
@@ -113,7 +119,8 @@ namespace OceanRush
             if (keys.sKey.isPressed || keys.downArrowKey.isPressed) axis.y--;
             return new RideCommand(axis, result.Boost || keys.spaceKey.isPressed,
                 result.Release || keys.spaceKey.wasReleasedThisFrame,
-                keys.qKey.wasPressedThisFrame ? -1 : keys.eKey.wasPressedThisFrame ? 1 : result.Flip);
+                keys.qKey.wasPressedThisFrame ? -1 : keys.eKey.wasPressedThisFrame ? 1 : result.Flip,
+                keys.fKey.wasPressedThisFrame || result.Spin,keys.gKey.isPressed || keys.hKey.isPressed || result.Grab,keys.hKey.isPressed || result.Heel);
         }
     }
 }

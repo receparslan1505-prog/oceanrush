@@ -8,7 +8,10 @@ namespace OceanRush
         private readonly AudioSource source;
         private readonly AudioClip clip;
         private readonly Transform root;
-        private Vector3 origin;
+        private Vector3 origin,drift;
+        private Quaternion roll;
+        private BreakProfile profile;
+        private float time,side;
         public float Age { get; private set; }
 
         public Spill(Transform parent,Material foam)
@@ -44,13 +47,17 @@ namespace OceanRush
             root.gameObject.SetActive(false);
         }
 
-        public void Begin(Vector3 point)
+        public void Begin(Pose pose,SurfMotion motion)
         {
-            origin=point;
+            origin=pose.position;roll=pose.rotation;
+            profile=motion.Profile;time=(float)motion.Time;
+            side=motion.Steering==0?Mathf.Sign(motion.Trim):Mathf.Sign(motion.Steering);
+            drift=new Vector3(side*(.6f+motion.Landing.Error*.011f),0,motion.EntrySpeed*.33f);
             root.gameObject.SetActive(true);
             source.PlayOneShot(clip);
         }
 
+        public void Mute(bool value)=>source.mute=value;
         public void Reset()
         {
             Age=0;
@@ -63,10 +70,13 @@ namespace OceanRush
             Age=Mathf.Min(Age+dt,2);
             float t=Age;
             float blend=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,1.12f,t));
-            board.position=origin+new Vector3(1.35f,0,1.6f)*t;
-            board.rotation=Quaternion.Euler(5,85*t,22*Mathf.Sin(6*t));
-            body.position=origin+new Vector3(-.35f*t,-1.65f*t+.5f*Mathf.Sin(t*3),t);
-            body.rotation=Quaternion.Euler(55*t,12,60*Mathf.Min(1,t*2));
+            float travel=1-Mathf.Exp(-1.7f*t);
+            var rail=origin+(drift+Vector3.right*(side*.85f))*travel;
+            var surface=Swell.Board(rail,side*.64f,time,1,profile);
+            board.position=surface.position+Vector3.up*(.26f*Mathf.Sin(7*t)*Mathf.Exp(-1.4f*t));
+            board.rotation=Quaternion.Slerp(roll,surface.rotation*Quaternion.Euler(0,side*42*travel,11*Mathf.Sin(6*t)),travel);
+            body.position=origin+new Vector3(-drift.x*travel,-1.7f*t+.44f*Mathf.Sin(3*t),drift.z*.64f*travel);
+            body.rotation=roll*Quaternion.Euler(56*t,side*15,side*85*travel);
             for(int i=0;i<drops.Length;i++)
             {
                 float a=i*2.39996f;
@@ -74,8 +84,8 @@ namespace OceanRush
                 bool bubble=i>=24;
                 float rise=(t*1.9f+i*.61f)%3.6f;
                 float y=bubble?rise-3.7f:t*(3+i%6*.56f-6.4f*t);
-                drops[i].position=origin+dir*(bubble?.43f+i%7*.095f:t*(1+i%5*.6f))
-                    +Vector3.up*y+Vector3.forward*(bubble?t:0);
+                drops[i].position=origin+(bubble?new Vector3(-drift.x,0,drift.z*.64f)*travel:Vector3.zero)+dir*(bubble?.43f+i%7*.095f:t*(1+i%5*.6f))
+                    +Vector3.up*y+Vector3.forward*(bubble?0:t*.36f);
                 drops[i].localScale=Vector3.one*(bubble?.022f+.018f*(i%5):.055f+.023f*(i%4));
             }
             var eye=origin+Vector3.Lerp(new Vector3(3.2f,2.1f,-4),new Vector3(1.4f,-2,-2.5f),blend);

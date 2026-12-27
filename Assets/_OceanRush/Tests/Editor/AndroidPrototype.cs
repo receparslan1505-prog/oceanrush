@@ -8,6 +8,7 @@ namespace OceanRush.Tests
 {
     internal static class AndroidPrototype
     {
+        const string Version="0.6.0";
         const string Request="Library/OceanRush.apk-request";
         [InitializeOnLoadMethod]
         static void OnReload()
@@ -32,6 +33,8 @@ namespace OceanRush.Tests
                 return;
             }
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
+            PlayerSettings.bundleVersion=Version;
+            PlayerSettings.Android.bundleVersionCode = 6;
             PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
             PlayerSettings.Android.targetSdkVersion=AndroidSdkVersions.AndroidApiLevel36;
             EditorUserBuildSettings.buildAppBundle=false;
@@ -40,7 +43,7 @@ namespace OceanRush.Tests
             Debug.Log("Ocean Rush Android build started");
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                 scenes=new[]{"Assets/Scenes/SampleScene.unity"}, target=BuildTarget.Android,
-                locationPathName="Builds/OceanRush.apk", options=BuildOptions.None
+                locationPathName=$"Builds/OceanRush-{Version}.apk", options=BuildOptions.None
             });
             Debug.Log($"Ocean Rush APK: {report.summary.result}, {report.summary.totalErrors} errors");
         }

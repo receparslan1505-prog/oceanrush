@@ -124,7 +124,7 @@ namespace OceanRush.Tests
             ride.Advance(.4f,new RideCommand(Vector2.up));
             if(!ride.Motion.Landing.Fallen) ride.Advance(.8f,new RideCommand(Vector2.up));
             if(!ride.Motion.Landing.Fallen) throw new System.Exception("Wipeout not triggered");
-            var sound=ride.GetComponentInChildren<AudioSource>();
+            var sound=ride.transform.Find("Splash").GetComponent<AudioSource>();
             if(!sound || !sound.isPlaying) throw new System.Exception("Splash sound did not start");
             ride.Advance(.3f,default);
             Capture("Logs/splash.png");
@@ -152,6 +152,7 @@ namespace OceanRush.Tests
                     throw new System.Exception("Retry state leaked");
                 ride.Advance(.05f,new RideCommand(Vector2.right,true));
             }
+            BayReview.Run(ride,Capture);
             Debug.Log("Ocean Rush demo checks passed: 3 water levels, 3 courses, flip, spill, 20 retries");
         }
 

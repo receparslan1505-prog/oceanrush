@@ -5,14 +5,17 @@
 - [ ] **Codex** · **QA-001** Performans tabanı çıkar
   - Önkoşul · DEV-020
   - Kabul · Cihaz modeli, FPS, kare süresi, bellek, ısı ve başlangıç süresi kaydedildi.
+  - 27.12.2026 · Ölçüm kodu hazır. ADB cihaz listesi boş. [Cihaz testi planı](Career/Report.md). [0.4.0 ve 0.6.0 karşılaştırması](Technique/Report.md) için veriler bekleniyor.
 
 - [ ] **Codex** · **QA-002** Mobil optimizasyon yap
   - Önkoşul · QA-001, DEMO-011
   - Kabul · S22 için 60, düşük kalite için 30 FPS hedefi 30 dakikalık koşuda ölçüldü, sapmalar listelendi.
+  - 27.12.2026 · 30 FPS seçeneği, daha düşük su ayrıntısı, uzak kıyı modeli ve p95 kare süresi kaydı eklendi. S22 üzerinde iki ayrı 30 dakika ölçümü bekliyor.
 
 - [ ] **Codex** · **QA-003** Yaşam döngüsü ve kayıt regresyonu yap
   - Önkoşul · GAME-006
   - Kabul · Çevrimdışı açma, süreç sonlandırma, ekran kilidi ve güncellemede ilerleme korunuyor.
+  - 27.12.2026 · Duraklama ve çıkışta kayıt eklendi. Profil geçişi ve kurtarma testleri geçti. Android üzerinde kilit, süreç ölümü, çevrimdışı açılış ve güncelleme doğrulanmadı.
 
 - [ ] **Codex + Astra** · **QA-004** İsim, lisans ve gelir kararlarını kapat
   - İsteğe bağlı Astra görüşü · İsim ve gelir seçeneklerini karşılaştır. Nihai kararları proje sahibine bırak.

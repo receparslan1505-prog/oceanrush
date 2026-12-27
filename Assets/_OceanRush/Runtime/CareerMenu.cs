@@ -198,6 +198,8 @@ namespace OceanRush
             counter.text=$"{item+1:00}   /   {Catalog.Names[(int)shelf].Length:00}";
             if(shelf==Category.Board)counter.text+=$"    •    {outlines[item].length:F2} m";
             if(notice=="")footer.text=shelf==Category.Board?$"{outlines[item].fins} "+L("yüzgeç","fins"):L("OCEAN RUSH   /   KOLEKSİYON","OCEAN RUSH   /   COLLECTION");
+            if(notice=="" && shelf==Category.Rider && item==1)
+                footer.text="Meshy  ·  CC BY 4.0  ·  "+L("Düzenlendi","Adapted");
             caption.text=selectedItem?L("Seçili","Equipped"):owned?L("Koleksiyonda","Owned"):L("Kilitli   •   ","Locked   •   ")+cost+L(" altın"," gold");
             for(int j=0;j<3;j++)
             {

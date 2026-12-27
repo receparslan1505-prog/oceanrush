@@ -9,6 +9,7 @@ namespace OceanRush
         private readonly Transform hip, chest, neck, head;
         internal static readonly float[] Build={.93f,1.09f,.88f,1.02f,.97f,1.15f};
         public int Style;
+        internal KaiRig Kai;
         public float Edge=.28f,RearEdge=.28f;
         private readonly Transform[] shin, thigh, sleeve, arm, hand;
         private float crouch,lean;
@@ -39,6 +40,11 @@ namespace OceanRush
             float size=Build[Style],stance=(Style-2.5f)*.014f;
             var h=new Vector3(-.085f-.06f*crouch+.057f*lean,.78f-.19f*crouch+stance,-.075f-.055f*m.Trim+stance);
             var n=h+new Vector3(.15f+.135f*crouch+.138f*lean,.49f-.08f*crouch+.35f*stance,.145f+stance);
+            if(Style==1 && Kai!=null)
+            {
+                Kai.Pose(m,crouch,lean,Edge,RearEdge);
+                return;
+            }
             hip.localPosition=h;
             Bone(chest,h+Vector3.up*.05f,n-Vector3.up*.055f);
             Bone(neck,n-Vector3.up*.06f,n+Vector3.up*.08f);
@@ -59,6 +65,7 @@ namespace OceanRush
                     palm=new Vector3(m.HeelSide?-RearEdge:Edge,.044f,m.HeelSide?-.21f:.21f);
                     elbow=(palm+shoulder)*.5f+new Vector3(.16f,.015f,.08f);
                 }
+
                 Bone(sleeve[i],shoulder,elbow);
                 Bone(arm[i],elbow,palm);
                 hand[i].localPosition=palm;

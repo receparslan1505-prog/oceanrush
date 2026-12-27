@@ -26,13 +26,22 @@ namespace OceanRush
         {
             if(displayedRider==id)return;
             displayedRider=id;
+            if(id==1 && rider.Kai==null)
+            {
+                rider.Kai=new KaiRig(Body);
+                owned.Add(rider.Kai.Skin);
+                owned.Add(rider.Kai.Fabric);
+            }
+            if(rider.Kai!=null)rider.Kai.Root.SetActive(id==1);
             var parts=wardrobe[id]??=Tailor(id);
             foreach(Transform t in Body)
             {
+                if(!t.TryGetComponent<MeshFilter>(out var filter))continue;
+                t.gameObject.SetActive(id!=1);
                 string key=t.name;
                 if(key.EndsWith(" L")||key.EndsWith(" R")) key=key.Substring(0,key.Length-2);
                 if(key.EndsWith("foot"))key="Foot";
-                t.GetComponent<MeshFilter>().sharedMesh=parts[key];
+                filter.sharedMesh=parts[key];
             }
             rider.Style=id;
             rider.Update(motion,0,0);

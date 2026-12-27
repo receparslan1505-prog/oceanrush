@@ -43,6 +43,14 @@ namespace OceanRush
             ColorUtility.TryParseHtmlString("#"+color, out var tint);
             material.SetColor("_Tint", tint);
             material.SetFloat("_Mode", mode);
+            if(mode==1 || mode==2)material.SetTexture("_Panorama",Resources.Load<Texture2D>("Ingwe"));
+            if(mode==1 || mode==4)material.SetTexture("_Sea",Resources.Load<Texture2D>("SeaDetail"));
+            if(mode==1 || mode==7)material.SetTexture("_Sand",Resources.Load<Texture2D>("coast_sand_01"));
+            if(mode==7)
+            {
+                material.SetTexture("_Stone",Resources.Load<Texture2D>("seaside_rock"));
+                material.SetTexture("_Ground",Resources.Load<Texture2D>("coast_land_rocks_01"));
+            }
             palette.Add(color, material);
             owned.Add(material);
             return material;

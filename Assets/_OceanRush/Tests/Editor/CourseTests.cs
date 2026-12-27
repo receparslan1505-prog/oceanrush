@@ -4,6 +4,43 @@ namespace OceanRush.Tests
 {
     public class CourseTests
     {
+        [Test]
+        public void CoastalAssetsAreReady()
+        {
+            foreach(string name in new[]{"KaiAlbedo","Ingwe","SeaDetail","coast_sand_01",
+                "coast_land_rocks_01","seaside_rock","coastal_cliff_01","coastal_cliff_02"})
+            {
+                var tex=Resources.Load<Texture2D>(name);
+                Assert.IsNotNull(tex,name);
+                Assert.GreaterOrEqual(tex.width,512,name);
+            }
+            foreach(string name in new[]{"Reef01","Reef02"})
+            {
+                var bytes=Resources.Load<TextAsset>(name).bytes;
+                int points=System.BitConverter.ToInt32(bytes,0);
+                int indices=System.BitConverter.ToInt32(bytes,4);
+                Assert.Less(points*3,65536);
+                Assert.AreEqual(8+points*20+indices*2,bytes.Length);
+                Assert.That(indices/3,Is.InRange(4500,6500));
+            }
+        }
+        [TestCase(-1)][TestCase(1)]
+        public void KaiFixedLegLengths(int sign)
+        {
+            float thigh=.91f*new Vector3(.001f,.425f,.015f).magnitude;
+            float shin=.91f*new Vector3(.034f,.441f,.013f).magnitude;
+            for(int step=0;step<=30;step++)
+            for(int trim=-1;trim<=1;trim++)
+            for(int lean=-1;lean<=1;lean++)
+            {
+                float t=step/30f;
+                var hip=new Vector3(-.069f-.109f*t+.045f*lean,.852f-.32f*t,-.024f-.034f*trim+sign*.094f*.91f);
+                var ankle=new Vector3(-.046f,.1417f,sign*.345f);
+                var knee=KaiRig.Bend(hip,ankle,new Vector3(1,0,sign>0?.65f:-.21f),thigh,shin);
+                Assert.AreEqual(thigh,Vector3.Distance(knee,hip),.0001);
+                Assert.AreEqual(shin,Vector3.Distance(knee,ankle),.0001);
+            }
+        }
         [Test] public void TimedPumpBeatsNeutral()
         {
             var rider=new SurfMotion();

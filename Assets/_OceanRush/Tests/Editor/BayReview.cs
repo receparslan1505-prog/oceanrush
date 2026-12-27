@@ -119,6 +119,22 @@ namespace OceanRush.Tests
                             pose.Update(ride.Motion,0,0);
                         }
                         if(category<2)Shot((category==0?"Rider":"Board")+j);
+                        if(category==0 && j==1)
+                        {
+                            var skin=ride.Body.GetComponentInChildren<SkinnedMeshRenderer>();
+                            if(!skin || skin.bones.Length!=13 || !skin.sharedMaterial.mainTexture)
+                                throw new System.Exception("Kai skin or texture missing");
+                            var camera=Camera.main.transform;
+                            var saved=new Pose(camera.position,camera.rotation);
+                            var focus=ride.Deck.position+Vector3.up*.85f;
+                            camera.position=focus+new Vector3(2.75f,.32f,-.93f);
+                            camera.LookAt(focus);
+                            capture("Logs/KaiClose.png");
+                            camera.position=focus+new Vector3(-2.85f,.5f,-1);
+                            camera.LookAt(focus);
+                            capture("Logs/KaiBack.png");
+                            camera.SetPositionAndRotation(saved.position,saved.rotation);
+                        }
                         if(j<count-1)Tap(.89f,.37f);
                     }
                     if(category<2)
@@ -174,7 +190,11 @@ namespace OceanRush.Tests
                     var center=land.position;
                     cam.position=center+new Vector3(-Mathf.Sign(center.x)*31,16,-28);
                     cam.LookAt(center+Vector3.up*(i==1?8:4));
+                    var wall=land.Find(i==1?"Headland 01":"Headland 02");
+                    bool visible=wall && wall.gameObject.activeSelf;
+                    if(wall)wall.gameObject.SetActive(true);
                     capture("Logs/Island"+i+".png");
+                    if(wall)wall.gameObject.SetActive(visible);
                 }
                 cam.SetPositionAndRotation(originalPose.position,originalPose.rotation);
                 Tap(.06f,.08f);Tap(.56f,.23f);Tap(.89f,.37f);Tap(.56f,.23f);Tap(.92f,.88f);
@@ -251,7 +271,42 @@ namespace OceanRush.Tests
             for(int j=0;j<610 && !ride.Done;j++) ride.Advance(.1f,Pilot(ride.Motion,2));
             if(!ride.Done) throw new System.Exception("Sprint failed");
             ride.PlayCourse(-3);
-            for(int j=0;j<620;j++) ride.Advance(.1f,Pilot(ride.Motion,2));
+            ride.SendMessage("FitRider",1);
+            for(int j=0;j<620;j++)
+            {
+                ride.Advance(.1f,Pilot(ride.Motion,2));
+                if(j==11)capture("Logs/KaiRide.png");
+                if(j%60==0)
+                {
+                    var baked=new Mesh();
+                    try
+                    {
+                        ride.Body.GetComponentInChildren<SkinnedMeshRenderer>().BakeMesh(baked);
+                        var v=baked.vertices;
+                        float floorL=99,floorR=99;
+                        foreach(var p in v)
+                        {
+                            if(p.z<0)floorL=Mathf.Min(floorL,p.y);
+                            else floorR=Mathf.Min(floorR,p.y);
+                        }
+                        if(Mathf.Abs(floorL-.068f)>.012f || Mathf.Abs(floorR-.068f)>.012f)
+                            throw new System.Exception($"Kai feet {floorL} {floorR}");
+                        var faces=baked.triangles;
+                        for(int t=0;t<faces.Length;t+=3)
+                        for(int k=0;k<3;k++)
+                        {
+                            float edge=Vector3.Distance(v[faces[t+k]],v[faces[t+(k+1)%3]]);
+                            if(!float.IsFinite(edge) || edge>.39f)
+                                throw new System.Exception("Kai stretched triangle "+edge);
+                        }
+                    }
+                    finally { Object.Destroy(baked); }
+                }
+            }
+            if(!ride.Body.GetComponentInChildren<SkinnedMeshRenderer>())throw new System.Exception("Kai missing in practice");
+            ride.SendMessage("FitRider",(object)0);
+            if(ride.Body.GetComponentInChildren<SkinnedMeshRenderer>())
+                throw new System.Exception("Kai still active after rider switch");
             if(ride.Done || ride.Motion.Landing.Fallen) throw new System.Exception("Free ride failed");
             Debug.Log("Bay run: sprint and practice passed");
             if(!File.Exists("Library/OceanRush.movie")) return;

@@ -2,7 +2,7 @@
 
 Yatay ekranda iki başparmakla oynanan 2.5D sörf oyunu. İsim geçici. Windows'ta Android öncelikli, aynı depodan Mac'te iOS hedefleniyor.
 
-**27 Aralık 2026** · Sürüş becerileri 0.6.0. [Oynanış ve test raporu](Docs/Technique/Report.md)
+**27 Aralık 2026** · [Kai ve kıyılar 0.7.0](Docs/Coastal/Report.md) · [Kai Blender düzenlemesi 0.6.2](Docs/KaiFit/Report.md). Sürüş becerileri 0.6.0. [Oynanış ve test raporu](Docs/Technique/Report.md)
 
 ## Sürüşü dene
 
@@ -26,7 +26,7 @@ Assets/Scenes/SampleScene.unity dosyasını açıp Play tuşuna bas. Okyanus ve 
 
 Doğal modda en az 7 m/s hızla tepeye ulaş. Aşağı kuvvetli basmak sıçramayı engeller. Manuel modda hızlandırmayı tepe yakınında bırak. Havalanınca sağ başparmağını kaydır. Takla 0,6 saniye sürer. Sol parmağınla tahtayı suyun eğimine yaklaştır. 40° dahil iniş kabul edilir. Daha büyük farkta o atlayışın puanı silinir. Parkur ve su kalitesi şu aşamada geliştirici ayarıdır.
 
-Android hedefinde Ocean Rush → Build Android prototype ile ARM64 APK üret. Yerel çıktı `Builds/OceanRush-0.6.0.apk`. Cihazda kontrol için yatay ekranda iki parmağı aynı anda kullan, takladan sonra sert iniş yap, batış sırasında yeniden dokun ve uygulamayı arka plana alıp geri dön. Kontrollerin takılmadığını ve önceki puanın taşınmadığını kaydet.
+Android hedefinde Ocean Rush → Build Android prototype ile ARM64 APK üret. Yerel çıktı `Builds/OceanRush-0.7.0.apk`. Cihazda kontrol için yatay ekranda iki parmağı aynı anda kullan, takladan sonra sert iniş yap, batış sırasında yeniden dokun ve uygulamayı arka plana alıp geri dön. Kontrollerin takılmadığını ve önceki puanın taşınmadığını kaydet.
 
 Kariyerde 01 ile eğitime başla veya sonsuz, 60 saniye ve serbest sürüş modlarından birini seç. Solak modunda dokunma bölgeleri yer değiştirir. İlk hedef bir sonraki bölümü açar. Üç temiz inişle iki, altı temiz inişle üç farklı numarayı aynı sıçramada bağlayabilirsin. Altın yıldız 30, mercan yıldız 90 puandır. KOY ile geri dön. Kişisel rekor, en iyi bölüm sonuçları ve ses tercihleri cihazda saklanır.
 

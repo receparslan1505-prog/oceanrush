@@ -8,7 +8,7 @@ namespace OceanRush.Tests
 {
     internal static class AndroidPrototype
     {
-        const string Version="0.6.0";
+        const string Version = "0.7.0";
         const string Request="Library/OceanRush.apk-request";
         [InitializeOnLoadMethod]
         static void OnReload()
@@ -34,7 +34,7 @@ namespace OceanRush.Tests
             }
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
             PlayerSettings.bundleVersion=Version;
-            PlayerSettings.Android.bundleVersionCode = 6;
+            PlayerSettings.Android.bundleVersionCode = 9;
             PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
             PlayerSettings.Android.targetSdkVersion=AndroidSdkVersions.AndroidApiLevel36;
             EditorUserBuildSettings.buildAppBundle=false;

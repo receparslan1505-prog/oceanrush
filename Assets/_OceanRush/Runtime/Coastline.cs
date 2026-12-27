@@ -25,8 +25,50 @@ namespace OceanRush
         }
         readonly MeshFilter[] coastRenderer=new MeshFilter[4];
         readonly Mesh[] fullCoast=new Mesh[4], distantCoast=new Mesh[4];
+        readonly Transform[] ledges=new Transform[4];
+        void AddLedge(int id,Transform root)
+        {
+            string suffix=id==1?"01":"02";
+            using var f=new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>("Reef"+suffix).bytes));
+            var v=new Vector3[f.ReadInt32()];
+            var triangles=new int[f.ReadInt32()];
+            var uv=new Vector2[v.Length];
+            for(int j=0;j<v.Length;j++)
+            {
+                v[j]=new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle());
+                uv[j]=new Vector2(f.ReadSingle(),f.ReadSingle());
+            }
+            for(int j=0;j<triangles.Length;j++)triangles[j]=f.ReadUInt16();
+            // Bend the scanned strips around the same irregular contour as shore foam.
+            const int arcs=3;
+            var points=new Vector3[v.Length*arcs];
+            var tex=new Vector2[points.Length];
+            var faces=new int[triangles.Length*arcs];
+            for(int part=0;part<arcs;part++)
+            {
+                for(int j=0;j<v.Length;j++)
+                {
+                    float a=part*2*Mathf.PI/arcs+v[j].x*2.23f;
+                    float height=(id==1?11.7f:8.4f)*(1+.19f*Mathf.Sin(3*a+id)+.13f*Mathf.Cos(5*a));
+                    float y=v[j].y*height-2.2f;
+                    float radius=1-terrain[id].z*y+.045f-.32f*v[j].z;
+                    points[part*v.Length+j]=CoastPoint(id,a,radius,y);
+                    tex[part*v.Length+j]=uv[j];
+                }
+                for(int j=0;j<triangles.Length;j++)
+                    faces[part*triangles.Length+j]=triangles[j]+part*v.Length;
+            }
+            var m=new Mesh{name="Headland "+suffix,vertices=points,uv=tex,triangles=faces};
+            m.RecalculateNormals();owned.Add(m);
+            var t=ledges[id]=Group(m.name,root);
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh=m;
+            var mat=Paint("ABCE"+suffix,7.25f);
+            mat.SetTexture("_Cliff",Resources.Load<Texture2D>("coastal_cliff_"+suffix));
+            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=mat;
+        }
         void BuildCoast(int id,Transform root)
         {
+            if(id==1||id==3)AddLedge(id,root);
             coastRenderer[id]=Sculpture("Shore",root,7).GetComponent<MeshFilter>();
             fullCoast[id]=Keep(CoastShape(id,72,10),"Coast "+id);
             distantCoast[id]=Keep(CoastShape(id,20,4),"Distant coast "+id);
@@ -53,25 +95,28 @@ namespace OceanRush
                 {
                     float a=2*Mathf.PI*j/segments;
                     float y=ring<=steps?h:Peak(id,a,u);
+                    float relief=(.23f*Mathf.Sin(4*a+id)+.12f*Mathf.Cos(9*a+u*7))
+                        *Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.2f,4.6f,h))*(1-u);
+                    y+=relief*(cliff?3.2f:1.8f);
                     var c=cliff?Color.Lerp(stone,leaf,Mathf.SmoothStep(0,1,(y-4)/6)):
                         Color.Lerp(sand,leaf,Mathf.SmoothStep(0,1,(y-2.55f)/1.6f));
                     float shade=.91f+.09f*Mathf.Sin(a*11+id)+.045f*Mathf.Sin(3*h+a*18);
-                    mesh.Point(CoastPoint(id,a,radius,y),c*shade);
+                    mesh.Point(CoastPoint(id,a,radius*(1+.27f*relief),y),c*shade);
                 }
                 if(ring>0)mesh.Join(segments);
             }
-            if(steps<=4)return mesh;
+            if(steps<=4 || cliff)return mesh;
             // Broken ledges and low dune vegetation in the same draw as the island.
             for(int j=0;j<32;j++)
             {
                 float a=j*2.39996f+id;
                 float amp=.5f+.5f*Mathf.Sin(17*a);
                 bool bush=j%3!=0 && (!cliff || j%2==0);
-                float altitude=bush?3.7f:1.5f+amp*1.7f;
+                float altitude=bush?3.4f:1.2f+amp*.9f;
                 var at=CoastPoint(id,a,1-p.z*altitude-.045f,altitude);
                 if(bush)
                 {
-                    float size=(.63f+.79f*amp)*(id==2?1.4f:1);
+                    float size=(.43f+.64f*amp)*(id==2?1.15f:1);
                     for(int sprig=0;sprig<6;sprig++)
                     {
                         float turn=sprig*2.4f+j;
@@ -116,6 +161,7 @@ namespace OceanRush
             bool detailed=z-distance<range+(filter.sharedMesh==fullCoast[id]?5:0);
             var desired=detailed?fullCoast[id]:distantCoast[id];
             if(filter.sharedMesh!=desired)filter.sharedMesh=desired;
+            if(ledges[id] && ledges[id].gameObject.activeSelf!=detailed)ledges[id].gameObject.SetActive(detailed);
             bool near=z-distance<70 && z-distance>-22;
             for(int j=0;j<12;j++)
             {

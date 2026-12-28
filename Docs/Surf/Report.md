@@ -8,7 +8,7 @@ Mağazada ürünün üzerine basıp yatay sürükle. Sörfçü veya tahta döner
 
 [Sörfçü](Rider0.png) · [Tahta](Board2.png) · [Tahtanın arkası](Rotation1.png) · [Kıyı](Island0.png)
 
-Sonsuz sürüşte açık denize ilerledikçe büyük dalgalar sıklaşıyor. Eğitimde sakin profil korunuyor. Sol başparmak yönü ve açıyı, sağ başparmak hızı ve numaraları yönetiyor. Solak seçeneği bölgeleri değiştirir. Bir hareket bittikten sonra parmağını kaldırıp yenisi için tekrar kaydır. Aynı harekete tek sıçramada iki kez puan verilmez.
+Sonsuz sürüşte açık denize ilerledikçe büyük dalgalar sıklaşıyor. Eğitimde sakin profil korunuyor. Sol başparmak yönü ve açıyı, sağ başparmak hızı ve numaraları yönetiyor. Solak seçeneği bölgeleri değiştirir. Bir hareket bittikten sonra parmağını kaldırıp yenisi için tekrar kaydır. Aynı harekete tek sıçramada iki kez puan verilmez. Art arda aynı hareketin katkısı yarıya, üçte bire ve dörtte bire düşer. OR-080 ölçümü [liman raporunda](Harbour/Report.md).
 
 20° altındaki inişler hız serisini artırır. 20–40° arasında hız serisi bir basamak azalır. 40° üzeri başarısız inişte seri sıfırlanır. Keşif kalkanı etkinse ilk hatalı inişi kurtarır.
 
@@ -19,6 +19,8 @@ Sonsuz sürüşte açık denize ilerledikçe büyük dalgalar sıklaşıyor. Eğ
 | 6 | 15,83 m/s | 1,49 sn | 3 |
 
 Hız deneyi 9 m/s başlangıç ve −0,28 sabit eğimle, güçlendirmesiz 120 adım üzerinden yapıldı. Uçuş süresi aynı yüksekliğe iniş varsayımıyla hesaplandı. Gerçek dalgada süre ve sığan hareket sayısı değişir. Hız üst sınırı 25 m/s.
+
+28 Aralık 2026 · OR-075 aynı deneyi yineledi: 0 / 3 / 6 seride 11,27 / 13,55 / 15,83 m/s, 1,02 / 1,26 / 1,49 sn ve 1 / 2 / 3 hareket. 20–40° iniş seriyi bir basamak düşürünce 2 saniyelik hız 18,74 m/s’den 17,66 m/s’ye indi. Ayrıntı [Liman raporunda](../Harbour/Report.md).
 
 ## Görüntüler ve sınırlar
 

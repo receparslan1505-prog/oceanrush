@@ -11,7 +11,7 @@ Ana menüde [Keşif](Explore.png) ekranını aç. Sol üst düğme hava durumunu
 ## Kaydedilen ilerleme
 
 - [Hayalet](Ghost.png) aynı sürümde ve aynı rota tohumunda bölümün en yüksek puanlı başarılı sürüşünü gösterir. Kayıt cihazda tutulur. Tahta konumu ve dönüşü örneklenir. Oyuncuyla çakıştığında siluet gizlenir. Keşif → Canlılar üzerinden kapatılabilir.
-- Bir sürüşte iki yıldız kaplumbağayı, üç kombo beyaz yunusu ve 180 metre balinayı çağırır. Canlı yüzeye çıktığında keşif profile işlenir.
+- Bir sürüşte iki yıldız kaplumbağayı, üç kombo beyaz yunusu ve 180 metre balinayı çağırır. Canlı yüzeye çıktığında keşif profile işlenir. OR-082 ölçümü: yunus 3 / 10 / 15 komboda, balina 180–242 m mesafe aralığında. Balina kombo sayısına bakmaz.
 - Keşif rekoru ayrı tutulur. Kariyer, altın, XP, normal rekor ve görevler etkilenmez.
 
 ## Unity kontrolleri

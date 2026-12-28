@@ -7,7 +7,7 @@ namespace OceanRush.Tests
         [Test]
         public void CoastalAssetsAreReady()
         {
-            foreach(string name in new[]{"KaiAlbedo","Ingwe","SeaDetail","coast_sand_01",
+            foreach(string name in new[]{"KaiMobile","Ingwe","SeaDetail","coast_sand_01",
                 "coast_land_rocks_01","seaside_rock","coastal_cliff_01","coastal_cliff_02"})
             {
                 var tex=Resources.Load<Texture2D>(name);
@@ -144,12 +144,13 @@ namespace OceanRush.Tests
             var l=new Landing();
             for(int i=0;i<count;i++){l.TakeOff();l.Resolve(6);}
             Assert.AreEqual(capacity,l.Capacity);
-            float speed=9;
-            for(int i=0;i<120;i++)
-                speed=Mathf.Min(19+l.Flow,speed+(SurfMotion.Acceleration(speed,-.28f,0,false)+SurfMotion.FlowDrive(l.Flow,-.28f))/120);
-            float air=2*SurfMotion.Lift(speed,l.Flow,0)/10.8f;
+            float speed=SurfMotion.StreakTrialSpeed(l.Flow);
+            float air=SurfMotion.StreakAirtime(speed,l.Flow);
             Debug.Log($"Streak: {count} clean, {speed:F2} m/s, flat airtime {air:F2} s, {capacity} tricks");
             Assert.Greater(speed,11+count*.55f);
+            Assert.AreEqual(count==0?11.27f:count==3?13.55f:15.83f,speed,.02f);
+            Assert.AreEqual(count==0?1.02f:count==3?1.26f:1.49f,air,.02f);
+            Assert.AreEqual(19+count,SurfMotion.FlowSpeedCap(l.Flow));
             l.TakeOff();l.Credit(Trick.Front);l.Credit(Trick.Front);l.Credit(Trick.Spin);l.Credit(Trick.Grab);
             Assert.AreEqual(capacity,l.Chain);
             l.Resolve(8);Assert.AreEqual(capacity,l.Tricks);

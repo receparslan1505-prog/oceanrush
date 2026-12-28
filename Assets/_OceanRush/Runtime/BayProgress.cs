@@ -89,6 +89,7 @@ namespace OceanRush
     {
         public const int Gap=18;
         public int Seed,World;
+        public RideLine Line;
         public float Width;
         public int Stars, Risk, Flips, Clean;
         public bool Turned;
@@ -96,7 +97,12 @@ namespace OceanRush
         public static float Intensity(float z) => 1+.65f*Mathf.SmoothStep(0,1,Mathf.Clamp01(z/1200));
         public float X(int id,bool risk)
         {
-            float phase=Seed*.618f+id*(World==2?.91f:.61f);
+            if(Line!=RideLine.Classic)
+                {
+                    float sign=Line==RideLine.OpenRight?1:-1;
+                    return sign*Reef.Lane(id*Gap,risk);
+                }
+                float phase=Seed*.618f+id*(World==2?.91f:.61f);
             if(World==1) return Mathf.Sin(phase)*Width-(risk?3.35f:0);
             if(World==2) return Mathf.Sin(phase)*Width+(risk?3.45f:0);
             return Mathf.Sin(phase)*Width+(risk?Mathf.Lerp(3.2f,4.1f,Mathf.Clamp01((id-1)*.5f))+.45f*Mathf.Cos(phase):0);
@@ -110,7 +116,7 @@ namespace OceanRush
             last=id; Stars++; return true;
         }
         public bool Taken(int id) => id<=last;
-        public int Points(SurfMotion m) => m.Landing.Score+m.Skills.Bonus+Stars*30+Risk*60;
+        public int Points(SurfMotion m) => m.ExtraScore+m.ReefBonus+m.Landing.Score+m.Skills.Bonus+Stars*30+Risk*60;
         public int Count(string kind,SurfMotion m) => kind switch
         {
             "jump"=>m.Jumps, "land"=>m.Landing.Landings,"trick"=>m.Landing.Tricks,

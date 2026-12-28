@@ -69,6 +69,30 @@ namespace OceanRush.Tests
                 Stop();
                 return;
             }
+            if(File.Exists("Library/OceanRush.traverse"))
+            {
+                File.Delete("Library/OceanRush.traverse");
+                try {
+                    if(File.Exists("Library/OceanRush.port"))
+                    {
+                        File.Delete("Library/OceanRush.port");
+                        NavigationChecks.Run(ride,Capture);
+                    }
+                    else if(File.Exists("Library/OceanRush.living"))
+                    {
+                        File.Delete("Library/OceanRush.living");
+                        LivingChecks.Run(ride,Capture);
+                    }
+                    else if(File.Exists("Library/OceanRush.course"))
+                    {
+                        File.Delete("Library/OceanRush.course");
+                        CourseChecks.Run(ride,Capture);
+                    }
+                    else TraverseChecks.Run(ride,Capture);
+                }
+                finally { Stop(); }
+                return;
+            }
             var deck=ride.Deck;
             var f=deck.InverseTransformPoint(ride.Body.Find("Front foot").position);
             var r=deck.InverseTransformPoint(ride.Body.Find("Rear foot").position);
@@ -89,7 +113,7 @@ namespace OceanRush.Tests
             {
                 Debug.Log($"Ocean Rush preview: {samples} stable samples, distance {ride.Motion.Distance:F2} m");
                 Compare(ride,"landing");
-                try { CheckRide(ride); }
+                try { ride.rideLine=RideLine.Classic; CheckRide(ride); }
                 finally { Stop(); }
             }
         }

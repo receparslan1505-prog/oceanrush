@@ -35,6 +35,7 @@ DEMO-001–004 için Unity içindeki kontroller tamamlandı. DEV-020 kapsamında
   - Önkoşul · DEMO-005
   - Kabul · Aynı hareketin getirisi azalıyor, düşüş seriyi bitiriyor ve kişisel rekor korunuyor.
   - 27.12.2026 · Art arda aynı hareketin bonusu yarıya, üçte bire ve dörtte bire düşüyor. Düşüşte seri sıfırlandı, önceki puan ve rekor korundu.
+  - 28.12.2026 · OR-080 aynı kuralı EditMode 214/214 ile ölçtü. İlk kez tam puan, tekrar 1/2–1/4, farklı numara tam puan, düşüş sayacı sıfırlar. Ayrıntı [liman raporunda](Harbour/Report.md).
 
 - [x] **Codex** · **DEMO-007** Yıldız rotalarını kur
   - Önkoşul · DEMO-001

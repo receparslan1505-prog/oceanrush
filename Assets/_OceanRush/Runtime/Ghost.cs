@@ -62,12 +62,13 @@ namespace OceanRush
             catch(Exception ex) when(ex is IOException || ex is ArgumentException || ex is UnauthorizedAccessException)
             { Debug.LogWarning("Skipped replay: "+ex.Message); }
         }
+        public static bool PaceRiderVisible(bool hasRun,bool hideGhost)=>hasRun && !hideGhost;
         void TraceStep(float t)
         {
             if(trace==null)return;
             var f=trace.frames;
             if(f.Count==0 || t-f[f.Count-1].t>=.049f) AddPose(t);
-            if(previousRun==null || profile.hideGhost)return;
+            if(!PaceRiderVisible(previousRun!=null,profile.hideGhost))return;
             var pose=previousRun.At(t,ref cursor);
             bool visible=t<=previousRun.frames[previousRun.frames.Count-1].t &&
                 (pose.position-Deck.position).sqrMagnitude>.65f;

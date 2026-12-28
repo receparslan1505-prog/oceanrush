@@ -4,7 +4,7 @@ using UnityEngine;
 namespace OceanRush
 {
     public enum Category { Rider, Board, World }
-    public enum SessionMode { Career, Endless, Sprint, Practice }
+    public enum SessionMode { Career, Endless, Sprint, Practice, Explore }
     public static class Catalog
     {
         public static readonly string[][] Names={
@@ -20,7 +20,7 @@ namespace OceanRush
     public partial class BaySave
     {
         public int coins,xp,rider,board,world,ownedRiders=1,ownedBoards=1,ownedWorlds=1;
-        public bool english,leftHand,eco,reducedMotion,quietFx;
+        public bool english,leftHand,eco,reducedMotion,quietFx,perfectLandingSlow;
         public int sensitivity=1;
         public int[] access={1,1,1};
         public long paidRun;

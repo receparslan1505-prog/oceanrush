@@ -61,6 +61,7 @@ namespace OceanRush
         public void Reset()
         {
             Age=0;
+            Shader.SetGlobalFloat("_LensWater",0);
             source.Stop();
             root.gameObject.SetActive(false);
         }
@@ -93,6 +94,7 @@ namespace OceanRush
             view.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye));
             sky.position=eye;
             Shader.SetGlobalFloat("_OceanDive",blend);
+            Shader.SetGlobalFloat("_LensWater",Mathf.Clamp01(1.35f-t*1.45f));
         }
         public void Dispose() { Object.Destroy(clip); }
     }

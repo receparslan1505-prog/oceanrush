@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace OceanRush
 {
-    public enum SurfaceMove { None, Pump, BottomTurn, Cutback, TubeExit }
+    public enum SurfaceMove { None, Pump, BottomTurn, Cutback, TubeExit, Snap, Floater, Reentry, Carve }
 
     // Stepped with SurfMotion at 120 Hz, including when the renderer misses frames.
     public struct WaterSkills
@@ -17,11 +17,18 @@ namespace OceanRush
         public float CurrentLine {get;private set;}
         public int Cleared {get;private set;}
         public int ExitBonus {get;private set;}
+        public const int TubeBase=250;
+        public const int TubeLineBonus=350;
+        public const int TubeMax=TubeBase+TubeLineBonus;
+        public static int TubeAward(float ideal,float entered)=>
+            entered<=0?0:TubeBase+Mathf.RoundToInt(TubeLineBonus*Mathf.Clamp01(ideal/entered));
         public float Carve {get;private set;}
         public float Spray {get;private set;}
         public float Compression=>Mathf.Clamp01(load/.22f);
         public bool Loaded=>window>0;
         float load,window,lockout,arc,previousSteer,reverseTime,turnLock,entered,ideal;
+        float floatHold,carveHold;
+        bool peaked;
         int paidTube;
         bool released,inside;
         void Report(SurfaceMove move,int points)
@@ -36,7 +43,7 @@ namespace OceanRush
             Carve=Mathf.MoveTowards(Carve,0,dt*2.5f);
             if(air)
             {
-                load=window=arc=previousSteer=reverseTime=0;released=false;
+                load=window=arc=previousSteer=reverseTime=floatHold=carveHold=0;released=peaked=false;
                 return 0;
             }
             float impulse=0;
@@ -54,16 +61,17 @@ namespace OceanRush
             if(window>0 && released && trim>.35f && slope>.025f && lockout<=0)
             {
                 impulse=3.35f; Pumps++; window=0;lockout=1.05f;
-                Report(SurfaceMove.Pump,0);
+                Report(SurfaceMove.Pump,TrickBook.Base(SurfaceMove.Pump));
             }
             // Remember the last committed edge briefly through the neutral stick zone.
             float strength=Mathf.Abs(steer);
+            bool reversed=false;
             if(strength>.48f)
             {
-                bool reversed=reverseTime>0 && steer*previousSteer<-.32f;
+                reversed=reverseTime>0 && steer*previousSteer<-.32f;
                 if(reversed && elevation>.48f && Mathf.Abs(slope)<.24f && speed>=6 && turnLock<=0)
                 {
-                    Report(SurfaceMove.Cutback,175);
+                    Report(SurfaceMove.Cutback,TrickBook.Base(SurfaceMove.Cutback));
                     Carve=Mathf.Sign(steer);Spray=1;turnLock=1.25f;arc=0;
                 }
                 if(reversed)arc=0;
@@ -73,13 +81,41 @@ namespace OceanRush
                     arc+=strength*dt;
                     if(arc>=.22f && slope>-.03f && turnLock<=0)
                     {
-                        Report(SurfaceMove.BottomTurn,100);
+                        Report(SurfaceMove.BottomTurn,TrickBook.Base(SurfaceMove.BottomTurn));
                         Carve=.52f*Mathf.Sign(steer);Spray=.58f;turnLock=1.25f;arc=0;
                     }
                 }
                 else arc=0;
             }
             else arc=0;
+            if(elevation>.48f) peaked=true;
+            if(turnLock<=0 && speed>=6)
+            {
+                if(elevation>.48f && strength>.72f && trim<-.18f && !reversed)
+                {
+                    Report(SurfaceMove.Snap,TrickBook.Base(SurfaceMove.Snap));
+                    Carve=Mathf.Sign(steer);Spray=.86f;turnLock=1.25f;
+                }
+                else if(peaked && slope<-.08f && elevation>.12f && elevation<.52f && strength>.5f)
+                {
+                    Report(SurfaceMove.Reentry,TrickBook.Base(SurfaceMove.Reentry));
+                    Carve=.7f*Mathf.Sign(steer);Spray=.74f;turnLock=1.25f;peaked=false;
+                }
+            }
+            if(elevation>.55f && strength<.28f && trim>.22f && speed>=6) floatHold+=dt;
+            else floatHold=0;
+            if(floatHold>=.28f && turnLock<=0)
+            {
+                Report(SurfaceMove.Floater,TrickBook.Base(SurfaceMove.Floater));
+                Spray=.42f;turnLock=1.25f;floatHold=0;
+            }
+            if(elevation>-.28f && elevation<.32f && strength>.55f && speed>=6) carveHold+=dt;
+            else carveHold=0;
+            if(carveHold>=.32f && turnLock<=0)
+            {
+                Report(SurfaceMove.Carve,TrickBook.Base(SurfaceMove.Carve));
+                Carve=.48f*Mathf.Sign(steer);Spray=.5f;turnLock=1.25f;carveHold=0;
+            }
             return impulse;
         }
 
@@ -102,7 +138,7 @@ namespace OceanRush
                 if(tube<=paidTube || entered<=0)return;
                 paidTube=tube;
                 Cleared++;
-                int award=250+Mathf.RoundToInt(350*ideal/entered);
+                int award=TubeAward(ideal,entered);
                 ExitBonus+=award;Report(SurfaceMove.TubeExit,award);
             }
         }

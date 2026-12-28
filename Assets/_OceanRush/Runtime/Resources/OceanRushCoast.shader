@@ -2,6 +2,8 @@ Shader "OceanRush/Coast"
 {
     Properties { _Tint("Tint", Color) = (1,1,1,1) _Mode("Layer", Float) = 0
         _Panorama("Sky",2D)="white"{}
+        _Amber("Sunset",2D)="white"{}
+        _Cloud("Clouds",2D)="white"{}
         _Sea("Wave slopes and foam",2D)="gray"{}
         _Sand("Beach",2D)="white"{}
         _Stone("Rock",2D)="white"{}
@@ -23,7 +25,11 @@ Shader "OceanRush/Coast"
                 float _Mode, _Contact, _Detail, _WakeSpeed;
                 float4 _Coast[4];
             CBUFFER_END
-            float _OceanDive, _RushWorld, _Weather;
+            float4 _SeaWind, _ShoreWave[4], _Falls;
+            float _SuitWet, _OceanDive, _RushWorld, _Weather, _LensWater;
+            float4 _SkyMix;
+            TEXTURE2D(_Amber); SAMPLER(sampler_Amber);
+            TEXTURE2D(_Cloud); SAMPLER(sampler_Cloud);
             TEXTURE2D(_Panorama); SAMPLER(sampler_Panorama);
             TEXTURE2D(_Sea); SAMPLER(sampler_Sea);
             TEXTURE2D(_Sand); SAMPLER(sampler_Sand);
@@ -35,6 +41,15 @@ Shader "OceanRush/Coast"
                 float2 uv=float2(.5+atan2(dir.x,dir.z)*.159155,.5+asin(clamp(dir.y,.055,.98))*.31831);
                 float3 skyTex=SAMPLE_TEXTURE2D_LOD(_Panorama,sampler_Panorama,uv,lod).rgb;
                 return min(1.35,sqrt(max(0,skyTex))*float3(.82,1.74,2.94));
+            }
+            float3 skyMap(float3 original,float3 dir,float lod)
+            {
+                if(_SkyMix.x+_SkyMix.y<=0)return original;
+                float2 uv=float2(.5+atan2(dir.x,dir.z)*.159155,.5+asin(clamp(dir.y,.025,.995))*.31831);
+                float3 amber=SAMPLE_TEXTURE2D_LOD(_Amber,sampler_Amber,uv,lod).rgb;
+                float3 grey=SAMPLE_TEXTURE2D_LOD(_Cloud,sampler_Cloud,uv,lod).rgb;
+                return original*(1-_SkyMix.x-_SkyMix.y)+_SkyMix.x*(amber*float3(1.32,.84,.63)+float3(.23,.055,.016))
+                    +_SkyMix.y*(grey*.73+float3(.058,.1,.14));
             }
             float spark(float2 p)
             {
@@ -68,6 +83,8 @@ Shader "OceanRush/Coast"
                 F o;
                 o.tint=i.tint;o.uv=i.uv;
                 float3 local=i.position.xyz;
+                if(_Mode==5 && i.tint.a<.2)
+                    local.x-=.018*_SuitWet*saturate(-local.x*5)*(.75+.25*sin(_Time.y*8+local.y*27));
                 if(_Mode>=8)
                 {
                     float phase=unity_ObjectToWorld._m03*.75+local.z*3.2;
@@ -91,11 +108,28 @@ Shader "OceanRush/Coast"
             half4 Frag(F i) : SV_Target
             {
                 float3 ray=normalize(i.world-_WorldSpaceCameraPos);
+                float lens=0;
+                if(_LensWater>0)
+                {
+                    float2 drops=i.clip.xy/_ScreenParams.y*9;
+                    drops.y+=_LensWater*.42;
+                    float radius=length((frac(drops)-.5)*float2(1.17,.93));
+                    lens=_LensWater*step(.73,spark(drops))*(1-smoothstep(.008,.042,abs(radius-.105)));
+                }
                 float3 sun=normalize(float3(-.34,.119,.89));
                 float3 horizon=float3(.72,.88,.99);
                 if(_RushWorld==1) horizon=float3(1,.26,.094);
                 if(_RushWorld==2) horizon=float3(.94,.55,.82);
                 float3 n=normalize(i.normal);
+                if(_Mode==13)
+                {
+                    float stream=noiseField(float2(i.uv.x*23,i.uv.y*4+_SeaWind.z*4.7));
+                    float mist=noiseField(i.world.zy*float2(5,1.9)+float2(0,_SeaWind.z*7));
+                    float lace=smoothstep(.16,.92,stream*.59+.54*mist);
+                    clip(lace+.08-abs(i.uv.x-.5)*.87);
+                    float3 falls=lerp(float3(.14,.53,.63),float3(.91,1,1),saturate(lace+.43*(1-i.uv.y)));
+                    return half4(falls*(1-.68*_SkyMix.z),1);
+                }
                 if(_Mode>4.5)
                 {
                     float3 key=normalize(float3(.64,.92,.41));
@@ -120,13 +154,28 @@ Shader "OceanRush/Coast"
                             float green=smoothstep(.025,.16,albedo.g-albedo.r);
                             green*=.38+.62*smoothstep(.22,.79,abs(n.y));
                             float beach=smoothstep(.12,.47,albedo.r-albedo.b);
-                            float3 rock=lerp(stone*1.5,top*1.28,smoothstep(.48,.9,abs(n.y)));
+                            float wet=0;
+                              if(beach>.01)
+                              {
+                                  [unroll] for(int shoreId=0;shoreId<4;shoreId++)
+                                  {
+                                      float4 shore=_Coast[shoreId];
+                                      float4 h=_ShoreWave[shoreId];
+                                      float u=saturate(.5+(i.world.z-shore.y)/max(1,2*shore.w));
+                                      float surge=lerp(lerp(h.x,h.y,saturate(u*2)),h.z,saturate(u*2-1));
+                                      if(abs(i.world.z-shore.y)<shore.w*1.6)
+                                          wet=1-smoothstep(surge+.07,surge+.87,i.world.y);
+                                  }
+                              }
+                              sand*=1-wet*.42;
+                              float3 rock=lerp(stone*1.5,top*1.28,smoothstep(.48,.9,abs(n.y)));
                             albedo=lerp(lerp(rock,sand*float3(1.5,1.38,1.22),beach),albedo*(.64+top*1.5),green);
                         }
                         albedo*=(.87+variation)*lerp(.62,1,smoothstep(.18,2.1,i.world.y));
                         if(_RushWorld==1) albedo*=float3(1,.64,.45);
                         if(_RushWorld==2) albedo*=float3(.79,.66,.89);
                         gloss=.006;
+                          if(_Mode<7.1)gloss+=.2*(1-smoothstep(.1,1.6,i.world.y));
                     }
                     else if(_Mode>5.5)
                     {
@@ -135,6 +184,9 @@ Shader "OceanRush/Coast"
                     }
                     else
                     {
+                        float damp=_SuitWet*(1-smoothstep(.54,.9,i.tint.a));
+                        gloss+=damp*.14;
+                        albedo*=1-.18*damp;
                         float weave=sin(i.uv.x*420)*sin(i.uv.y*142);
                         albedo*=1+.045*weave*(1-saturate(fwidth(i.uv.y)*80));
                     }
@@ -144,10 +196,11 @@ Shader "OceanRush/Coast"
                     float3 rgb=albedo*(float3(.31,.36,.44)+float3(.88,.79,.68)*diffuse)
                         +float3(.095,.16,.19)*rim+gloss*spec;
                     rgb*=1-.24*cloudField(i.world.xz);
+                    rgb*=1-_SkyMix.x*float3(.02,.32,.53)-_SkyMix.y*.25-_SkyMix.z*float3(.56,.46,.24);
                     if(_Mode>6.5)
                     {
                         float distanceFog=length(i.world-_WorldSpaceCameraPos);
-                        rgb=lerp(rgb,_Weather==2?float3(.075,.065,.18):float3(.22,.55,.64),smoothstep(56,312,distanceFog)*.84);
+                        rgb=lerp(rgb,lerp(float3(.22,.55,.64),float3(.075,.065,.18),_SkyMix.z),smoothstep(56,312,distanceFog)*.84);
                         if(_Mode==7)
                         {
                             float leafMask=smoothstep(.005,.09,albedo.g-albedo.r);
@@ -169,7 +222,8 @@ Shader "OceanRush/Coast"
                     wall=lerp(wall,float3(.69,.96,.98),smoothstep(.34,.74,froth+.15*vein));
                     wall+=float3(.12,.36,.34)*smoothstep(.86,1.6,vein);
                     wall=lerp(wall,float3(.47,.92,.95),.7*(1-smoothstep(.15,1.6,h+.26*vein)));
-                    if(_Weather==2) wall*=float3(.52,.61,.89);
+                    if(_Mode>4.1)wall=lerp(wall,float3(.82,.98,1),.49+.4*froth);
+                    wall*=1-_SkyMix.x*float3(.02,.31,.49)-_SkyMix.y*.21-_SkyMix.z*float3(.48,.39,.11);
                     return half4(wall,1);
                 }
                 if(_Mode>2.5)
@@ -186,23 +240,25 @@ Shader "OceanRush/Coast"
                         sky=lerp(sky,daylight(ray,0),.69*smoothstep(.02,.125,ray.y));
                     float d=distance(ray,sun);
                     sky+=float3(1,.62,.21)*(.55*exp(-d*9)+2*(1-smoothstep(.037,.039,d)));
+                    sky=skyMap(sky,ray,0);
                     if(_Weather==1)
                     {
                         float cloud=sin(ray.x*12+_Time.y*.25)+sin(ray.y*42+ray.x*19)+.35*sin(ray.x*41+ray.y*57);
                         sky=lerp(float3(.51,.67,.75),float3(.035,.074,.16),smoothstep(.0,.29,ray.y+.037*cloud));
                     }
-                    if(_Weather==2)
+                    if(_SkyMix.z>0)
                     {
                         float2 uv=ray.xy*138;
                         float star=step(.974,spark(uv))*(1-smoothstep(.025,.16,length(frac(uv)-.5)));
-                        sky=lerp(float3(.21,.12,.46),float3(.009,.014,.081),smoothstep(0,.22,ray.y));
-                        sky+=star*.94+float3(.55,.82,1)*(.45*exp(-d*14)+1-smoothstep(.031,.034,d));
+                        float3 night=lerp(float3(.21,.12,.46),float3(.009,.014,.081),smoothstep(0,.22,ray.y));
+                        night+=star*.94+float3(.55,.82,1)*(.45*exp(-d*14)+1-smoothstep(.031,.034,d));
+                        sky=lerp(sky,night,_SkyMix.z);
                     }
                     if(_Weather<1.5 && ray.y>.008)
                     {
                         float2 cp=_WorldSpaceCameraPos.xz+ray.xz*(19/max(.06,ray.y));
                         float cloud=cloudField(cp)*smoothstep(.016,.12,ray.y);
-                        sky=lerp(sky,_Weather==1?float3(.16,.22,.29):lerp(horizon,1,.82),cloud*(_Weather==0?.23:.73));
+                        sky=lerp(sky,_Weather==1?float3(.16,.22,.29):lerp(horizon,1,.82),cloud*(_Weather==0?.23:.73)*(1-_SkyMix.z));
                     }
                     if(ray.y<.32)
                     {
@@ -211,15 +267,17 @@ Shader "OceanRush/Coast"
                         {
                             float angle=a+dot(_WorldSpaceCameraPos.xz,float2(ray.z,-ray.x))/(280+layer*660);
                             float ridge=ridgeAt(angle,layer);
-                            float haze=.13+.26*layer;
+                            ridge+=.016*smoothstep(.02,.09,ridge)*noiseField(float2(angle*91,layer*19));
+                            float haze=saturate(.085+.25*layer+.17*(1-smoothstep(.01,.13,ray.y))+(_Weather==1?.13:0));
                             float3 rock=lerp(float3(.024,.132,.123),float3(.17,.25,.28),smoothstep(.01,.105,ray.y));
                             rock*=.64+.58*noiseField(float2(angle*74+ray.y*25,ray.y*11));
                             if(_RushWorld==1)rock*=float3(1.7,.62,.89);
                             if(_RushWorld==2)rock*=float3(.75,.75,1.54);
+                            rock*=1-_SkyMix.z*.72;
                             sky=lerp(sky,lerp(rock,sky,haze),1-smoothstep(ridge-.001,ridge+.001,ray.y));
                         }
                     }
-                    return half4(lerp(sky,float3(.002,.07,.15)+.17*saturate(ray.y),_OceanDive),1);
+                    return half4(lens*.55+lerp(sky,float3(.002,.07,.15)+.17*saturate(ray.y),_OceanDive),1);
                 }
                 if (_Mode<.5)
                 {
@@ -256,7 +314,10 @@ Shader "OceanRush/Coast"
                     col=lerp(float3(.002,.036,.084),float3(.004,.33,.31),elevation);
                     col+=float3(.015,.29,.19)*transmission;
                 }
+                reflection=skyMap(reflection,mirrored,2);
                 col=lerp(col,reflection,.04+fres*.77);
+                col=lerp(col,col*float3(1.18,.53,.58)+float3(.112,.024,.016),_SkyMix.x);
+                col=lerp(col,col*float3(.58,.7,.74)+.027,_SkyMix.y);
                 float shine=saturate(dot(reflect(ray,n),sun));
                 float shade=cloudField(p);
                 col*=1-.26*shade;
@@ -283,27 +344,29 @@ Shader "OceanRush/Coast"
                 wake=saturate(wake*(.39+.83*bubbles)+wash*bubbles*bubbles*.69)*_Contact;
                 col=lerp(col,float3(.75,.96,.98),saturate(foam*(.61+.39*bubbles)+wake));
                 if(_Weather==1) col=col*float3(.6,.72,.88)+.08*foam;
-                if(_Weather==2)
+                if(_SkyMix.z>0)
                 {
                     float2 grid=p*3+float2(sin(t+p.y),cos(t+p.x))*.26;
                     float glow=step(.79,spark(grid))*(1-smoothstep(.02,.24,length(frac(grid)-.5)));
                     float clear=smoothstep(1.6,3.1,abs(trail.x));
-                    col=col*float3(.27,.39,.69)+float3(.01,.03,.13)
-                        +float3(.03,.94,.83)*(glow*clear*(1-smoothstep(8,22,length(trail)))+.68*wake+.14*foam);
+                    col=lerp(col,col*float3(.27,.39,.69)+float3(.01,.03,.13)
+                        +float3(.03,.94,.83)*(glow*clear*(1-smoothstep(8,22,length(trail)))+.68*wake+.14*foam),_SkyMix.z);
                 }
                 // Refract the camera ray through a shallow shelf to a sand and coral bed.
                 float shelf=1-smoothstep(15,28,abs(p.x));
                 float depth=max(.45,8.2-shelf*(1+abs(p.x)*.41)+1.24*sin(p.y*.13)+i.world.y*.38);
-                if(depth<6 && _Weather!=2 && _Detail>.5)
+                if(depth<6 && _SkyMix.z<1 && _Detail>.5)
                 {
                     float3 v=refract(ray,n,.752);
                     float2 bed=p+v.xz*depth/max(.19,-v.y);
                     float coral=smoothstep(.55,.76,noiseField(bed*.91)+.14*noiseField(bed*5));
                     float caustic=1-smoothstep(.02,.26,abs(sin(bed.x*3+t)+sin(bed.y*4-t*.53)+.45*sin(dot(bed,float2(7,4)))));
-                    float3 sand=lerp(float3(.84,.76,.56),float3(.42,.20,.12),coral);
+                    float colony=noiseField(bed*.48);
+                    float3 branches=lerp(float3(.35,.046,.12),float3(.97,.37,.13),colony);
+                    float3 sand=lerp(float3(.84,.76,.56),branches,coral);
                     sand*=.52+SAMPLE_TEXTURE2D(_Sand,sampler_Sand,bed*.19).rgb;
                     float3 shallow=sand*exp(-depth*float3(.61,.18,.15))+float3(.009,.29,.28)+caustic*.14;
-                    col=lerp(col,shallow,(1-fres)*(1-smoothstep(.8,6,depth))*.74);
+                    col=lerp(col,shallow,(1-_SkyMix.z)*(1-fres)*(1-smoothstep(.8,6,depth))*.74);
                 }
                 if(abs(p.x)>13)
                 {
@@ -318,7 +381,10 @@ Shader "OceanRush/Coast"
                             float slope=k==0?.086:k==1?.025:k==2?.056:.04;
                             float edge=(length(q)-1+slope*i.world.y)*coast.z;
                             clip(edge+.24);
-                            float foamLine=1-smoothstep(.24,2.12+.31*curl,edge);
+                            float4 wave=_ShoreWave[k];
+                            float u=saturate(.5+.5*q.y);
+                            float runup=lerp(lerp(wave.x,wave.y,saturate(u*2)),wave.z,saturate(u*2-1));
+                            float foamLine=1-smoothstep(.24,2.12+.31*curl+.21*runup,edge);
                             float surge=.21+.74*bubbles+.22*sin(8*edge-4*t+curl);
                             col=lerp(col,float3(.82,1,.99),saturate(foamLine*surge+.48*(1-smoothstep(.1,.46,edge))));
                         }
@@ -327,9 +393,25 @@ Shader "OceanRush/Coast"
                 float shadowWidth=lerp(3.5,9.0,_Contact);
                 col*=1-.64*exp(-side*side*shadowWidth-back*back*1.2);
                 float dist=length(i.world-_WorldSpaceCameraPos);
-                col=lerp(col,_Weather==2?float3(.085,.08,.24):lerp(float3(.07,.26,.34),horizon,.21),.78*smoothstep(46,192,dist));
+                col=lerp(col,lerp(lerp(float3(.07,.26,.34),horizon,.21),float3(.085,.08,.24),_SkyMix.z),.78*smoothstep(46,192,dist));
+                float2 delta=p-_Falls.xy;
+                float plunge=length(delta);
+                float current=abs(p.x-(_Falls.z+1.6*sin(p.y*.17)));
+                if(current<2 && abs(delta.y)<18)
+                {
+                    float marks=smoothstep(.64,.98,sin(p.y*2.3+current*1.9-t*6+curl*.14));
+                    col=lerp(col,float3(.32,1,.89),marks*(1-smoothstep(.3,2,current))*.55);
+                }
+                col=lerp(col,float3(.76,.99,1),saturate(1-plunge*.22)*(.56+.35*bubbles+.18*sin(plunge*8-t*6+curl*3)));
                 float3 below=float3(.004,.072,.15)+float3(.025,.43,.51)*saturate(ray.y+.09*curl+.04*ripple);
-                return half4(lerp(col,below,_OceanDive),1);
+                if(_OceanDive>0)
+                {
+                    float beams=pow(saturate(.5+.5*sin(ray.x*36+ray.y*9+_Time.y*1.4)),6);
+                    float shafts=pow(saturate(.5+.5*sin(ray.x*19+ray.z*27+_Time.y*.67)),4);
+                      below+=float3(.06,.29,.31)*(beams+.56*shafts)*saturate(.6+ray.y);
+                      below+=float3(.01,.12,.13)*pow(saturate(1-abs(curl*.68+ripple)),7);
+                }
+                return half4(lens*.62+lerp(col,below,_OceanDive),1);
             }
             ENDHLSL
         }

@@ -5,11 +5,13 @@ import numpy as np
 from PIL import Image
 root=Path(__file__).resolve().parents[1]
 res=root/'Assets/_OceanRush/Runtime/Resources'
+kai=root/'Art/KaiSource'
+kai.mkdir(exist_ok=True)
 src=Path.home()/'Downloads'
 cache=root/'Library/Coastal'
 cache.mkdir(parents=True,exist_ok=True)
 def texture(im,name,w=1024):
-    im.convert('RGB').resize((w,round(im.height*w/im.width)),Image.Resampling.LANCZOS).save(res/(name+'.jpg'),quality=92,subsampling=0)
+    im.convert('RGB').resize((w,round(im.height*w/im.width)),Image.Resampling.LANCZOS).save((kai if name=='KaiAlbedo' else res)/(name+'.jpg'),quality=92,subsampling=0)
 for name in ['coastal_cliff_01','coastal_cliff_02','coast_sand_01','seaside_rock','coast_land_rocks_01']:
     with zipfile.ZipFile(src/(name+'_2k.blend.zip')) as z:
         texture(Image.open(io.BytesIO(z.read('textures/'+name+'_diff_2k.jpg'))),name,1024 if 'cliff' in name else 512)
@@ -65,7 +67,7 @@ mapping=np.array([match(p) for p in unique])[rev.reshape(-1)]
 print(len(set(mapping)),np.abs(orig[mapping]-pos[first]).max())
 assert np.abs(orig[mapping]-pos[first]).max()<1e-5
 assert ni==idx.size and len(set(mapping))==nv
-with (res/'KaiUV.bytes').open('wb') as file:
+with (kai/'KaiUV.bytes').open('wb') as file:
     file.write(struct.pack('<i',len(first)))
     for i,j in zip(first,mapping):
         file.write(struct.pack('<Hff',j,*uv[i]))

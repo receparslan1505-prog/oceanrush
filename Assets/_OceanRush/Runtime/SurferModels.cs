@@ -52,6 +52,7 @@ namespace OceanRush
             Color skin=Shape.Tint(Skin[id]),top=Shape.Tint(Catalog.Shirts[id]),dark=Shape.Tint("102138"),
                 band=Shape.Tint(new[]{"FFE4A1","EDFFFF","FFCD72","00DBD7","F7D9FF","FF8054"}[id]);
             float build=RiderPose.Build[id];
+            top.a=dark.a=.5f;
             void Save(string key,Shape shape)=>parts.Add(key,Keep(shape,Catalog.Names[0][id]+" "+key));
             void Segment(string key,params (float y,float x,float z,Color c)[] sections)
             {
@@ -110,7 +111,17 @@ namespace OceanRush
         static Shape Portrait(int id,Color skin,Color hair,Color band)
         {
             var s=new Shape();
+            hair.a=.08f;
             var line=Shape.Tint("241724");
+            // Maya's knot, Lena's bob, Deniz's peaked cap, Nora's braid and Atlas's mane.
+            if(id==2)for(int side=-1;side<=1;side+=2)
+                s.Oval(new Vector3(-.06f,-.028f,.096f*side),new Vector3(.097f,.135f,.046f),hair,-18);
+            if(id==3)
+            {
+                s.Oval(new Vector3(-.02f,.101f,0),new Vector3(.147f,.105f,.133f),line);
+                s.Oval(new Vector3(.139f,.075f,0),new Vector3(.105f,.014f,.126f),band,-8);
+            }
+            if(id==5)s.Oval(new Vector3(-.139f,.033f,0),new Vector3(.11f,.19f,.145f),hair,12);
             float jaw=new[]{.062f,.084f,.056f,.081f,.069f,.091f}[id];
             float eye=.045f+(id%3)*.003f;
             s.Ring(new Vector3(.043f,-.14f,0),.028f,.032f,skin,false);
@@ -137,7 +148,7 @@ namespace OceanRush
             {
                 s.Oval(new Vector3(-.105f,.157f,0),new Vector3(.081f,.079f,.083f),hair);
                 if(id==4)for(int j=0;j<8;j++)
-                    s.Oval(new Vector3(-.154f-.016f*j,.149f-.047f*j,0),Vector3.one*(.055f-j*.003f),hair);
+                    s.Oval(new Vector3(-.154f-.016f*j,.149f-.047f*j,0),Vector3.one*( .055f-j*.003f),hair);
             }
             if(id==1)
             {

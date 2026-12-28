@@ -10,7 +10,7 @@ namespace OceanRush
         void ApplyCollection()
         {
             int rider=profile.rider,b=profile.board,w=profile.world;
-            if(page==Page.Shop)
+            if(lobby && page==Page.Shop)
             {
                 if(shelf==Category.Rider) rider=item;
                 if(shelf==Category.Board) b=item;

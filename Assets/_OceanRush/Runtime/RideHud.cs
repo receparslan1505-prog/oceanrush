@@ -89,7 +89,7 @@ namespace OceanRush
                 retry.gameObject.SetActive(l.Fallen);
             }
             if(motion.Flying)
-                result.text=l.PendingTrick switch {Trick.Spin=>"360°",Trick.Front=>English?"FRONT FLIP":"ÖN TAKLA",Trick.Back=>English?"BACK FLIP":"ARKA TAKLA",Trick.Grab=>English?"TOE GRAB":"ÖN TUTUŞ",Trick.Heel=>English?"HEEL GRAB":"ARKA TUTUŞ",_=>""};
+                result.text=TrickBook.Label(l.PendingTrick,English);
             if(motion.Flying && l.Chain>1) result.text+="  ×"+l.Chain;
             int value = Mathf.RoundToInt(motion.Speed*3.6f);
             if (value != lastSpeed) { speed.text = value + " km/h"; lastSpeed = value; }

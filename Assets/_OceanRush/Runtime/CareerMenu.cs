@@ -7,7 +7,7 @@ namespace OceanRush
 {
     public sealed partial class SurfRide
     {
-        enum Page { Bay, Career, Shop, Quests, Settings, Result, Explore, Wildlife }
+        enum Page { Bay, Career, Shop, Quests, Settings, Result, Explore, Wildlife, Credits }
         Page page;
         SessionMode mode;
         Category shelf;
@@ -36,7 +36,7 @@ namespace OceanRush
             title=Line(card,"Title",.04f,.742f,.92f,.128f,Color.white);
             caption=Line(card,"Details",.04f,.654f,.92f,.071f,Color.white);
             footer=Line(card,"Note",.04f,.022f,.92f,.06f,Aqua);
-            BuildControls();
+            BuildControls();BuildJet();
         }
 
         void Button(string label,float x,float y,float w,float h,Action click,bool hot=false)
@@ -114,14 +114,14 @@ namespace OceanRush
             switch(page)
             {
                 case Page.Bay:
-                    Cell(0,L("Kariyer","Career"),()=>Menu(Page.Career),true);
-                    Cell(1,L("Sonsuz","Endless"),()=>PlayCourse(-1));
-                    Cell(2,L("60 sn yarış","60s sprint"),()=>PlayCourse(-2));
-                    Button(L("Serbest","Practice"),.51f,.286f,.20f,.152f,()=>PlayCourse(-3));
-                    Button(L("Keşif","Explore"),.72f,.286f,.235f,.152f,()=>Menu(Page.Explore),true);
-                    Cell(4,L("Mağaza","Shop"),()=>Menu(Page.Shop));
-                    Button(L("Görevler","Quests"),.509f,.11f,.22f,.152f,()=>Menu(Page.Quests));
-                    Button(L("Ayarlar","Settings"),.739f,.11f,.216f,.152f,()=>Menu(Page.Settings));
+                    Cell(0,LobbyAction(0,profile.english),()=>Menu(Page.Career),true);
+                    Cell(1,LobbyAction(1,profile.english),()=>PlayCourse(-1));
+                    Cell(2,LobbyAction(2,profile.english),()=>PlayCourse(-2));
+                    Button(LobbyAction(3,profile.english),.51f,.286f,.20f,.152f,()=>PlayCourse(-3));
+                    Button(LobbyAction(4,profile.english),.72f,.286f,.235f,.152f,()=>Menu(Page.Explore),true);
+                    Cell(4,LobbyAction(5,profile.english),()=>Menu(Page.Shop));
+                    Button(LobbyAction(6,profile.english),.509f,.11f,.22f,.152f,()=>Menu(Page.Quests));
+                    Button(LobbyAction(7,profile.english),.739f,.11f,.216f,.152f,()=>Menu(Page.Settings));
                     break;
                 case Page.Explore: ExploreMenu(); break;
                 case Page.Wildlife: WildlifeMenu(); break;
@@ -141,14 +141,17 @@ namespace OceanRush
                     Button(L("Koy","Home"),.735f,.11f,.22f,.152f,GoHome);
                     break;
                 case Page.Shop: Shop(); break;
+                case Page.Credits: Credits(); break;
                 case Page.Settings:
                     title.text=L("Ayarlar","Settings");
                     string On(bool yes)=>yes?L("Açık","On"):L("Kapalı","Off");
                     caption.text="";
-                    Button(L("Sabit kamera  ","Steady cam  ")+On(profile.reducedMotion),.045f,.635f,.446f,.106f,
+                    Button(L("Sabit kamera  ","Steady cam  ")+On(profile.reducedMotion),.045f,.635f,.29f,.106f,
                         ()=>SaveOption(()=>profile.reducedMotion=!profile.reducedMotion),profile.reducedMotion);
-                    Button(L("Efekt sesi  ","Effects  ")+On(!profile.quietFx),.509f,.635f,.446f,.106f,
+                    Button(L("Efekt sesi  ","Effects  ")+On(!profile.quietFx),.345f,.635f,.29f,.106f,
                         ()=>SaveOption(()=>profile.quietFx=!profile.quietFx));
+                    Button(L("Kusursuz iniş  ","Perfect landing  ")+On(profile.perfectLandingSlow),.645f,.635f,.29f,.106f,
+                        ()=>SaveOption(()=>profile.perfectLandingSlow=!profile.perfectLandingSlow),profile.perfectLandingSlow);
                     Cell(0,profile.english?"English   /   TR":"Türkçe   /   EN",()=>SaveOption(()=>profile.english=!profile.english));
                     Cell(1,L("Solak  ","Left hand  ")+On(profile.leftHand),()=>SaveOption(()=>profile.leftHand=!profile.leftHand));
                     Cell(2,L("Müzik  ","Music  ")+On(!profile.mute),()=>SaveOption(()=>profile.mute=!profile.mute));
@@ -173,7 +176,7 @@ namespace OceanRush
                     Button(L("Koy","Home"),.74f,.115f,.215f,.149f,GoHome);
                     break;
                 case Page.Result:
-                    title.text=mode==SessionMode.Sprint?L("Süre doldu","Time up"):primary?L("Hedef tamam","Stage clear"):L("Tekrar dene","Try again");
+                    title.text=Exploring?L("Keşif bitti","Explore complete"):mode==SessionMode.Sprint?L("Süre doldu","Time up"):primary?L("Hedef tamam","Stage clear"):L("Tekrar dene","Try again");
                     caption.text=Exploring?$"{Points}  •  {L("Keşif rekoru","Explore best")} {profile.exploreBest}   •   {motion.Cleared} {L("tüp","tubes")}":$"{Points} {L("puan","points")}    +{deltaCoins} {L("altın","gold")}    +{deltaXp} XP";
                     LineResult();
                     Cell(4,L("Tekrar","Retry"),()=>PlayCourse(selected));
@@ -236,6 +239,9 @@ namespace OceanRush
                     { buttons[i].click?.Invoke();break; }
                 return true;
             }
+            if(tap && holdButton.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(holdButton,pos))
+            {PauseRun(!suspended);return true;}
+            if(suspended)return true;
             if(tap && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)home.transform.parent,pos))
             { GoHome();return true; }
             return false;

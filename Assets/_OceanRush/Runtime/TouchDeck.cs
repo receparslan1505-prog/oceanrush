@@ -82,6 +82,10 @@ namespace OceanRush
                 else moveLabel.text=skill.Last switch{
                     SurfaceMove.BottomTurn=>L("Dip dönüşü +100","Bottom turn +100"),
                     SurfaceMove.Cutback=>L("Tepe dönüşü +175","Cutback +175"),
+                    SurfaceMove.Snap=>L("Snap +140","Snap +140"),
+                    SurfaceMove.Floater=>L("Floater +160","Floater +160"),
+                    SurfaceMove.Reentry=>L("Reentry +190","Reentry +190"),
+                    SurfaceMove.Carve=>L("Carve +120","Carve +120"),
                     SurfaceMove.TubeExit=>L("Tüp çıkışı +","Tube exit +")+skill.LastAward,
                     _=>L("Ritmik hızlanma","Pump boost")};
             }
@@ -99,7 +103,7 @@ namespace OceanRush
             thumb.anchoredPosition=action.Stick*radius*.63f;
             skillGlow.color=action.Boost || action.Grab || action.Spin || action.Flip!=0?
                 new Color(.07f,.94f,.81f,.56f):new Color(.08f,.44f,.53f,.16f);
-            skillLabel.text=motion.Flying?L("↑ TAKLA ↓\n‹ 360° ›\nTUT","↑ FLIP ↓\n‹ 360° ›\nGRAB"):L("↑\nHIZ\n↓","↑\nBOOST\n↓");
+            skillLabel.text=motion.Flying?L("↑ TAKLA ↓\n‹ 360° ›\nTUT · 540","↑ FLIP ↓\n‹ 360° ›\nGRAB · 540"):L("↑\nHIZ\n↓","↑\nBOOST\n↓");
         }
         void RotatePreview(bool tap,Vector2 pos)
         {

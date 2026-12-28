@@ -1,3 +1,4 @@
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -5,6 +6,24 @@ namespace OceanRush.Tests
 {
     public sealed class LandingTests
     {
+        const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+        static readonly MethodInfo ImpactMethod=typeof(SurfMotion).GetMethod("Impact",Private);
+        static readonly FieldInfo LandingField=typeof(SurfMotion).GetField("landing",Private);
+        static readonly FieldInfo PerfectSlowField=typeof(SurfMotion).GetField("perfectSlowLeft",Private);
+        static SurfMotion Impact(SurfMotion m,float error)
+        {
+            object boxed=m;
+            ImpactMethod.Invoke(boxed,new object[]{error});
+            return (SurfMotion)boxed;
+        }
+        static SurfMotion PrimeLanding(SurfMotion m)
+        {
+            object boxed=m;
+            var l=(Landing)LandingField.GetValue(boxed);
+            l.TakeOff();
+            LandingField.SetValue(boxed,l);
+            return (SurfMotion)boxed;
+        }
         [TestCase(0,Grade.Perfect)]
         [TestCase(3,Grade.Excellent)]
         [TestCase(10,Grade.Great)]
@@ -85,6 +104,32 @@ namespace OceanRush.Tests
             Assert.AreEqual(-1,input.Consume().Flip);
             input.Move(8,new Vector2(750,430),500);
             Assert.AreEqual(0,input.Consume().Flip);
+        }
+
+        [Test]
+        public void PerfectLandingSlowIsOptional()
+        {
+            var on=Impact(PrimeLanding(new SurfMotion{PerfectLandingSlow=true}),1.5f);
+            Assert.AreEqual(Grade.Perfect,on.Landing.Result);
+            Assert.Greater(on.PerfectSlowLeft,0);
+            var off=Impact(PrimeLanding(new SurfMotion{PerfectLandingSlow=false}),1.5f);
+            Assert.AreEqual(0,off.PerfectSlowLeft);
+            off=Impact(PrimeLanding(off),8f);
+            Assert.AreEqual(Grade.Excellent,off.Landing.Result);
+            Assert.AreEqual(0,off.PerfectSlowLeft);
+        }
+
+        [Test]
+        public void PerfectLandingSlowShortensSimTime()
+        {
+            object boxed=new SurfMotion{PerfectLandingSlow=true};
+            PerfectSlowField.SetValue(boxed,.5f);
+            double before=((SurfMotion)boxed).Time;
+            typeof(SurfMotion).GetMethod("Step",new[]{typeof(float),typeof(RideCommand),typeof(LaunchMode)})
+                .Invoke(boxed,new object[]{.1f,default,LaunchMode.Natural});
+            var m=(SurfMotion)boxed;
+            Assert.Less(m.Time-before,.1);
+            Assert.Greater(m.PerfectSlowLeft,0);
         }
 
         [TestCase(WaveStyle.Rolling)]

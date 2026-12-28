@@ -9,14 +9,15 @@ namespace OceanRush
     public readonly struct RideCommand
     {
         public readonly Vector2 Stick;
-        public readonly bool Boost, Release, Spin, Grab, Heel;
-        public readonly int Flip;
-        public RideCommand(Vector2 stick, bool boost = false, bool release = false, int flip = 0, bool spin=false, bool grab=false,bool heel=false)
+        public readonly bool Boost, Release, Spin, Grab, Heel, Nitro;
+        public readonly int Flip, SpinSign;
+        public RideCommand(Vector2 stick, bool boost = false, bool release = false, int flip = 0, bool spin=false, bool grab=false,bool heel=false,bool nitro=false,int spinSign=0)
         {
             Stick = Vector2.ClampMagnitude(stick, 1);
-            Boost = boost; Spin=spin; Grab=grab; Heel=heel;
+            Nitro=nitro; Boost = boost; Spin=spin; Grab=grab; Heel=heel;
             Release = release;
             Flip = Mathf.Clamp(flip,-1,1);
+            SpinSign = !spin ? 0 : spinSign<0 ? -1 : 1;
         }
     }
 
@@ -25,18 +26,22 @@ namespace OceanRush
     {
         public bool LeftHand;
         public float Sensitivity=1;
+        public RectTransform NitroButton;
+        private bool fire;
         private int? left, right;
         private Vector2 origin, stick;
         private bool release;
         private float startY,startX;
         private bool spin;
         private bool swipeUsed,heel;
-        private int flip;
+        private int flip,spinDir;
         private const int MouseId = -1;
 
         public void Begin(int id, Vector2 position, Rect safe)
         {
             if (!safe.Contains(position) || left == id || right == id) return;
+            if(NitroButton && RectTransformUtility.RectangleContainsScreenPoint(NitroButton,position))
+            {fire=true;return;}
             if ((position.x < safe.center.x) != LeftHand)
             {
                 if (left.HasValue) return;
@@ -50,7 +55,7 @@ namespace OceanRush
         public void Move(int id, Vector2 position, float height)
         {
             if(id==right && !swipeUsed && Mathf.Abs(position.x-startX)>height*.12f && Mathf.Abs(position.x-startX)>Mathf.Abs(position.y-startY))
-            { spin=true; swipeUsed=true; }
+            { spin=true; spinDir=position.x>startX?1:-1; swipeUsed=true; }
             else if (id == right && !swipeUsed && Mathf.Abs(position.y-startY) > height*.085f)
             {
                 flip = position.y>startY ? -1 : 1;
@@ -69,17 +74,18 @@ namespace OceanRush
 
         public void Clear()
         {
-            left = right = null; spin=false;
-            flip=0;
+            fire=false;left = right = null; spin=false;
+            flip=spinDir=0;
             stick = Vector2.zero;
             release = false;
         }
 
         public RideCommand Consume()
         {
-            var command = new RideCommand(stick, right.HasValue, release,flip,spin,right.HasValue && !swipeUsed,heel);
+            var command = new RideCommand(stick, right.HasValue, release,flip,spin,right.HasValue && !swipeUsed,heel,fire,spinDir);
+            fire=false;
             spin=false;
-            flip=0;
+            flip=spinDir=0;
             release = false;
             return command;
         }
@@ -120,7 +126,8 @@ namespace OceanRush
             return new RideCommand(axis, result.Boost || keys.spaceKey.isPressed,
                 result.Release || keys.spaceKey.wasReleasedThisFrame,
                 keys.qKey.wasPressedThisFrame ? -1 : keys.eKey.wasPressedThisFrame ? 1 : result.Flip,
-                keys.fKey.wasPressedThisFrame || result.Spin,keys.gKey.isPressed || keys.hKey.isPressed || result.Grab,keys.hKey.isPressed || result.Heel);
+                keys.fKey.wasPressedThisFrame || keys.bKey.wasPressedThisFrame || result.Spin,keys.gKey.isPressed || keys.hKey.isPressed || result.Grab,keys.hKey.isPressed || result.Heel,result.Nitro || keys.nKey.wasPressedThisFrame,
+                keys.bKey.wasPressedThisFrame?-1:result.Spin?result.SpinSign:keys.fKey.wasPressedThisFrame?1:0);
         }
     }
 }

@@ -13,6 +13,12 @@ namespace OceanRush
             (2.48f,.63f,.98f,.53f,.09f,.21f,4), (2.13f,.76f,.49f,.84f,.22f,.085f,2),
             (2.93f,.79f,.26f,.32f,0,.06f,1), (2.58f,.59f,1.08f,.17f,.04f,.24f,3)
         };
+        // Depth, rake, chord and outward cant, indexed by the equipped hull.
+        static readonly Vector4[] blades={
+            new(.145f,.096f,.093f,.026f),new(.252f,.16f,.114f,0),new(.156f,.065f,.138f,.019f),
+            new(.225f,.19f,.085f,0),new(.134f,.132f,.074f,.034f),new(.124f,.059f,.086f,.023f),
+            new(.171f,.15f,.104f,.018f),new(.158f,.098f,.127f,.04f),new(.13f,.122f,.08f,.032f),
+            new(.152f,.042f,.15f,.016f),new(.263f,.106f,.122f,0),new(.168f,.121f,.09f,.013f)};
         readonly Mesh[] boards=new Mesh[12];
         Transform boardHull;
         int displayedBoard=-1;
@@ -41,6 +47,9 @@ namespace OceanRush
                 float f=i/(float)steps,k=f*2-1;
                 float breadth=Mathf.Pow(Mathf.Max(0,1-k*k),spec.nose);
                 if(k<0)breadth=Mathf.Lerp(1,spec.tail,Mathf.Pow(-k,2.3f));
+                // Preserve the standing area and measured grab rails.
+                float shoulder=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.29f,.78f,Mathf.Abs(k)));
+                breadth*=1+shoulder*Mathf.Sin(Mathf.PI*Mathf.Abs(k))*(id%3-1)*.105f;
                 float z=k*spec.length*.5f;
                 float curve=spec.lift*Mathf.Pow(Mathf.Max(0,k-.49f)/.51f,2.3f)
                     +.044f*Mathf.Pow(Mathf.Max(0,-k-.56f)/.44f,2);
@@ -78,12 +87,15 @@ namespace OceanRush
             {
                 bool mid=spec.fins%2==1 && j==0;
                 float side=mid?0:j%2==0?1:-1;
-                float reach=spec.fins==1?.24f:mid?.16f:.13f;
+                var blade=blades[id];
+                float reach=blade.x*(mid && spec.fins>1?1.13f:spec.fins==4 && j<2?.82f:1);
                 float z=-spec.length*.5f+(mid?.21f:j>=2 && spec.fins==4?.49f:.32f);
                 for(int r=0;r<=7;r++)
                 {
                     float t=r/7f;
-                    s.Ring(new Vector3(side*(.14f+t*.025f),-reach*t,z-.115f*t*t),.014f*(1-t),.10f*(1-t*t),r<5?ink:rail,r>0,10);
+                    float chord=blade.z*(1-Mathf.Pow(t,1.25f+.43f*(id%5)));
+                    float offset=side*(Mathf.Min(.14f,spec.width*spec.tail*.32f+.041f)+blade.w*t);
+                    s.Ring(new Vector3(offset,.022f-reach*t,z-blade.y*t*t),.014f*(1-t),chord,r<5?ink:rail,r>0,10);
                 }
             }
             return Keep(s,Catalog.Names[1][id]);

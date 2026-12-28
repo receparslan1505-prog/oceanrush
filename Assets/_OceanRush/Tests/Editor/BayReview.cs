@@ -122,7 +122,7 @@ namespace OceanRush.Tests
                         if(category==0 && j==1)
                         {
                             var skin=ride.Body.GetComponentInChildren<SkinnedMeshRenderer>();
-                            if(!skin || skin.bones.Length!=13 || !skin.sharedMaterial.mainTexture)
+                            if(!skin || skin.bones.Length!=25 || !skin.sharedMaterial.mainTexture)
                                 throw new System.Exception("Kai skin or texture missing");
                             var camera=Camera.main.transform;
                             var saved=new Pose(camera.position,camera.rotation);

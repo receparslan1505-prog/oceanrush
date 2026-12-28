@@ -10,9 +10,14 @@
 | Dip dönüşü | Dalga dibinde yana doğru yay çizip yükselişe gir. | 100 puan ve kısa püskürme |
 | Tepe dönüşü | Tepeye yaklaşırken suyla teması koru ve 0,26 sn içinde yön değiştir. | 175 puan ve daha güçlü püskürme |
 | Tahta tutuşu | Havada sağ alt veya sağ üst bölgede tut. Solak modunda hareket tarafı sola geçer. | 0,36 sn sonunda ön kenar 180, arka kenar 220 temel puan. Bırakınca tam yön kontrolü geri gelir. |
-| Tüp | Keşif modunda tüpü seç. Merkezden 1,05 m içinde su üstünde kal. | Temiz çıkış başına 250–600 puan. İdeal çizgide geçen sürenin oranı bonusu belirler. |
+| Tüp | Keşif modunda tüpü seç. Merkezden 1,05 m içinde su üstünde kal. | Temiz çıkış başına 250–600 puan. İdeal çizgide geçen sürenin oranı bonusu belirler. Duvar çarpması ve aynı tüpün ikinci çıkışı puan vermez. OR-079 EditMode 208/208. |
+| Ters 360 | Havada beceri başparmağını sola kaydır. Solak modunda beceri tarafı sola geçer. | 280 temel puan. Aynı sıçramada ikinci kez ödenmez. |
+| 540 | Aynı sıçramada 360 veya ters 360 sonrası ikinci yatay kaydırma. | 340 temel puan. 360 veya ters 360 yazılmadan 540 eklenmez. |
+| Zincir | Seri 0 / 3 / 6 ile kapasite 1 / 2 / 3. Tutuş, takla ve dönüş yokken başlar. | Kapasite dolunca yeni numara yazılmaz. Aynı sıçramada aynı numaraya ikinci puan verilmez. OR-077 EditMode 182/182. |
+| Denge penceresi | Denge gücü etkinken 40° üzeri ile 49° dahil iniş. | Hata 9° azalır ve düşüş olmaz. 49,01° üzeri Denge ile de düşer. Kalkan ayrı kuraldır. OR-078 EditMode 200/200. |
+| Snap / floater / reentry / carve | Yön başparmağı ve burun açısı. Snap tepede çökerek sert yana kırılır. | 140 / 160 / 190 / 120 temel puan. Ayrıntı [liman raporunda](../Harbour/Report.md). |
 
-Kamera havadayken inişi tahmin eder ve tüpe girerken yaklaşır. Sabit kamera seçeneği görüş açısını 49° tutar ve iniş sarsıntısını kaldırır. Müzik, efekt ve titreşim ayrı ayarlanır. Android titreşim süreleri iniş açısına göre 18, 35, 60 ve 95 ms.
+Kamera havadayken inişi tahmin eder ve tüpe girerken yaklaşır. Sabit kamera seçeneği görüş açısını 49° tutar ve iniş sarsıntısını kaldırır. Kişisel rekor kırılınca kamera sürüşü izlemeye devam eder; yön, hız ve numara açık kalır. OR-081 EditMode 220/220. Yunuslar 3 / 10 / 15 komboda açılır ve iniş hattının dışında kalır. Balina 180–242 m mesafede görünür. OR-082 EditMode 227/227. Ana menüde su, sörfçü ve kamera hareket eder; lobby alt sayfalarında da kamera her karede taban pozdan kurulur ve salınım birikmez. Menü düğmeleri durur. OR-083 EditMode 234/234. Müzik, efekt ve titreşim ayrı ayarlanır. Android titreşim süreleri iniş açısına göre 18, 35, 60 ve 95 ms.
 
 ## Unity doğrulaması
 

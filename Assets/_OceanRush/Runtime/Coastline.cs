@@ -69,6 +69,7 @@ namespace OceanRush
         void BuildCoast(int id,Transform root)
         {
             if(id==1||id==3)AddLedge(id,root);
+            if(id==1)MakeFalls(root);
             coastRenderer[id]=Sculpture("Shore",root,7).GetComponent<MeshFilter>();
             fullCoast[id]=Keep(CoastShape(id,72,10),"Coast "+id);
             distantCoast[id]=Keep(CoastShape(id,20,4),"Distant coast "+id);
@@ -117,12 +118,19 @@ namespace OceanRush
                 if(bush)
                 {
                     float size=(.43f+.64f*amp)*(id==2?1.15f:1);
-                    for(int sprig=0;sprig<6;sprig++)
+                    if(j%2==0)
+                    {
+                        Plant(mesh,at,size*1.42f,a,j%4==0?Shape.Tint("A7C549"):Shape.Tint("27A075"));
+                        continue;
+                    }
+                    at=CoastPoint(id,a,1-p.z*4.15f-.11f,4.27f);
+                    Plant(mesh,at,size*1.29f,a,Shape.Tint("7CBC42"));
+                    for(int sprig=0;sprig<4;sprig++)
                     {
                         float turn=sprig*2.4f+j;
-                        var shift=new Vector3(Mathf.Cos(turn)*.81f,.24f*sprig-.36f,Mathf.Sin(turn)*.76f);
+                        var shift=new Vector3(Mathf.Cos(turn)*.37f,.13f*sprig-.12f,Mathf.Sin(turn)*.34f);
                         var leafTint=Color.Lerp(Shape.Tint("0C4738"),Shape.Tint("8DAB2B"),(.5f+.45f*Mathf.Sin(turn*5))*.5f+sprig*.09f);
-                        mesh.Oval(at+shift*size,new Vector3(1.04f,.58f,.88f)*size,leafTint,turn*4,7);
+                        mesh.Oval(at+shift*size,new Vector3( .68f,.59f,.55f)*size,leafTint,turn*4,7);
                     }
                 }
                 else
@@ -180,14 +188,24 @@ namespace OceanRush
                     q=root.position+CoastPoint(id,angle,1-p.z*h,0);
                     h=Swell.Surface(q.x,q.z,time,motion.Profile);
                 }
-                float energy=Mathf.Clamp01((h-.24f)*.82f);
-                bool active=energy>0;
+                float previous=lastHeight[id,j];
+                lastHeight[id,j]=h;
+                if(time==0 || hitTime[id,j]>time+.16f)powerAtHit[id,j]=0;
+                if(previous<=.32f && h>.32f && time>0)
+                {
+                    hitTime[id,j]=time+.052f*(j%3);
+                    hitPoint[id,j]=q+Vector3.up*h;
+                    powerAtHit[id,j]=Mathf.Clamp(.52f+3*(h-previous),.52f,1.3f);
+                }
+                float energy=powerAtHit[id,j];
+                float age=(time-hitTime[id,j])/.72f;
+                bool active=energy>0 && age>=0 && age<1;
                 if(drop.gameObject.activeSelf!=active)drop.gameObject.SetActive(active);
                 if(!active)continue;
-                float age=Mathf.Repeat(time*1.65f+j*.37f,1);
+                q=hitPoint[id,j];
                 float size=(.18f+.26f*energy)*(1-age*.72f);
                 drop.localScale=new Vector3(size,size*(1.3f+2*(1-age)),size);
-                drop.position=q+new Vector3(-Mathf.Sign(x)*(.16f+age*1.1f),h+energy*age*(1-age)*(4+j%3),age*(j%3-1));
+                drop.position=q+new Vector3(-Mathf.Sign(x)*(.16f+age*1.1f),energy*age*(1-age)*(6+j%3),age*(j%3-1));
                 drop.rotation=Quaternion.Euler(0,0,Mathf.Sign(x)*29);
             }
         }

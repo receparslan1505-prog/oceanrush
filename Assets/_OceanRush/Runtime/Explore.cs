@@ -10,9 +10,10 @@ namespace OceanRush
 
     public sealed partial class SurfRide
     {
-        int weather=1,power;
+        int weather,power;
+        WaveStyle breakStyle;
         bool tube;
-        bool Exploring=>selected==-4;
+        bool Exploring=>mode==SessionMode.Explore && selected==-4;
         string discovery="";
         float discoveryUntil;
         Mesh curlMesh;
@@ -22,32 +23,41 @@ namespace OceanRush
         readonly Transform[] creatures=new Transform[3];
         readonly Transform[] rain=new Transform[48];
         string PowerName()=>power switch {
-            1=>L("Mıknatıs","Magnet"),2=>L("Kalkan","Shield"),3=>L("Yavaş çekim","Slow motion"),_=>L("Güç yok","No power")};
-        string Animal(int i)=>i==0?L("Beyaz yunus","White dolphin"):i==1?L("Kaplumbağa","Turtle"):L("Balina","Whale");
+            1=>L("Mıknatıs","Magnet"),2=>L("Kalkan","Shield"),3=>L("Yavaş çekim","Slow motion"),4=>L("Denge","Balance"),5=>L("Kombo ×2","Combo ×2"),_=>L("Güç yok","No power")};
+        string Animal(int i)=>i==0?L("Şişe burunlu yunus","Bottlenose dolphin"):i==1?L("Kaplumbağa","Turtle"):L("Balina","Whale");
         void ExploreMenu()
         {
             title.text=L("Keşif","Explore");
-            caption.text=L("60 sn • Ayrı rekor  ","60s • Separate best  ")+profile.exploreBest;
-            Cell(0,weather==1?L("Fırtına","Storm"):weather==2?L("Gece","Night"):L("Gündüz","Day"),()=>{weather=(weather+1)%3;RefreshPanel();});
+            caption.text="";
+            bank.text=L("Keşif","Explore")+$"   {profile.Visited}/3    •    "+L("Dönüş","Return")+$"   {profile.Returned}/3    •    {profile.exploreDistance} m";
+            string direction=rideLine==RideLine.Classic?L("Klasik","Classic"):rideLine==RideLine.OpenRight?L("Sağ kırılma","Right break"):L("Sol kırılma","Left break");
+            Button(direction,.045f,.635f,.446f,.106f,()=>{rideLine=(RideLine)(((int)rideLine+1)%3);RefreshPanel();});
+            Button(breakStyle==WaveStyle.Rolling?L("Yumuşak","Rolling"):breakStyle==WaveStyle.Steep?L("Dik","Steep"):L("Çift tepe","Twin"),
+                .509f,.635f,.446f,.106f,()=>{breakStyle=(WaveStyle)(((int)breakStyle+1)%3);RefreshPanel();});
+            Cell(0,weather switch{
+                1=>L("Fırtına","Storm"),2=>L("Gece","Night"),3=>L("Gün batımı","Sunset"),
+                4=>L("Kapalı","Overcast"),5=>L("Değişken hava","Dynamic sky"),_=>L("Gündüz","Day")
+            },()=>{weather=(weather+1)%6;RefreshPanel();});
             Cell(1,L("Tüp dalga","Barrel")+(tube?"  +":"  –"),()=>{tube=!tube;RefreshPanel();});
-            Cell(2,PowerName(),()=>{power=(power+1)%4;RefreshPanel();});
+            Cell(2,PowerName(),()=>{power=(power+1)%6;RefreshPanel();});
             Cell(3,L("Canlılar","Wildlife"),()=>Menu(Page.Wildlife));
             Cell(4,L("Başla","Start"),()=>PlayCourse(-4),true);
             Cell(5,L("Koy","Home"),GoHome);
             footer.text=tube?L("Ortada kal • Burnu indir, tüpte zıplama","Stay central • Hold nose down inside"):
-                power switch {1=>L("Altın yıldız menzili 3 m","Gold star reach 3 m"),2=>L("Bir sert inişi kurtarır","Saves one bad landing"),
-                3=>L("Havada %35 daha yavaş","35% slower in air"),_=>L("Hava ve güç için dokun","Tap weather and power to cycle")};
+                power switch {1=>L("Mıknatıs • 14 sn","Magnet • 14 s"),2=>L("Bir kaya veya sert iniş","One rock or hard landing"),
+                4=>L("İniş hatası −9° • 10 sn","Landing error −9° • 10 s"),5=>L("Seri iniş ×2 • 8 sn","Combo landings ×2 • 8 s"),3=>L("Havada %35 daha yavaş","35% slower in air"),_=>L("Hava ve güç için dokun","Tap weather and power to cycle")};
         }
         void WildlifeMenu()
         {
             title.text=L("Canlılar","Wildlife");
+            Button(L("Kaynaklar","Credits"),.69f,.752f,.27f,.083f,()=>Menu(Page.Credits));
             for(int i=0;i<2;i++)
             {
                 Cell(i*2,Animal(i),null);
                 string goal=i==0?L("3 kombo","3 combo"):L("2 yıldız","2 stars");
                 Cell(i*2+1,(profile.discoveries&(1<<i))!=0?L("Keşfedildi","Found"):goal,null);
             }
-            caption.text=Animal(2)+"  •  "+((profile.discoveries&4)!=0?L("Keşfedildi","Found"):"180 m");
+            caption.text=Animal(2)+"  •  "+((profile.discoveries&4)!=0?L("Keşfedildi","Found"):SurfRide.WhaleMeetStart+" m");
             Cell(4,L("Hayalet","Ghost")+(profile.hideGhost?"  –":"  +"),()=>SaveOption(()=>profile.hideGhost=!profile.hideGhost));
             Cell(5,L("Geri","Back"),()=>Menu(Page.Explore));
             footer.text=L("Hayalet • En iyi kariyer sürüşün","Ghost • Best career ride per stage");
@@ -57,8 +67,15 @@ namespace OceanRush
             if(motion.Landing.Fallen) return L("Düştün • Yeniden dokun","Wipeout • Tap to retry");
             if(motion.Time<discoveryUntil) return discovery;
             float z=motion.Distance%140;
+            if(tube && z>=82 && z<=98)return L("Tüp çıkışı","Tube exit")+$"  {Mathf.CeilToInt(98-z)} m";
+            if(tube && z>20 && z<82)
+            {
+                float dx=motion.Lateral-SurfMotion.TubeAxis(motion.Distance,(float)motion.Time,motion.Profile);
+                if(Mathf.Abs(dx)>1.65f)return dx>0?L("← Sola dön","← Steer left"):L("Sağa dön →","Steer right →");
+                if(z<40)return L("Tüp daralıyor","Tube narrows")+$"  {Mathf.CeilToInt(40-z)} m";
+            }
             string state=tube && z>20 && z<98?L("Ortada kal • Burnu indir","Centre • Nose down"):
-                power==2 && !motion.Shield?L("Kalkan kullanıldı","Shield spent"):PowerName();
+                power==2 && !motion.Shield?L("Kalkan kullanıldı","Shield spent"):PowerName()+(power==1 || power>=4?" "+Mathf.CeilToInt(motion.PowerTime)+" s":"");
             return $"{60-(int)motion.Time} s   •   {state}   •   {Points}";
         }
         void BuildExplore()
@@ -86,20 +103,20 @@ namespace OceanRush
                 rain[i].rotation=Quaternion.Euler(0,0,-18);
                 rain[i].gameObject.SetActive(false);
             }
-            creatures[0]=AnimalMesh("Pearl",Swimmer(1,"E7F8FF"),9,1.25f);
-            creatures[1]=AnimalMesh("Turtle",SeaTurtle(),11,1);
-            creatures[2]=AnimalMesh("Whale",Swimmer(2,"203B59"),9,3.9f);
-            foreach(var c in creatures)c.gameObject.SetActive(false);
             BuildGhost();
         }
         void ResetExplore()
         {
             motion.Barrels=Exploring && tube;
-            motion.Shield=Exploring && power==2;
+            motion.Course=motion.Profile.Traverse;
+            motion.EquipPower(Exploring?power:0);
+            heard=triggered=0;
+            PauseRun(false);
             discoveryUntil=0;
-            Shader.SetGlobalFloat("_Weather",Exploring?weather:0);
+            Shader.SetGlobalFloat("_Weather",Exploring && weather==1?1:0);
             for(int i=0;i<rain.Length;i++) rain[i].gameObject.SetActive(Exploring && weather==1 && (!profile.eco||i<24));
             barrel.gameObject.SetActive(motion.Barrels);
+            lipRoot.gameObject.SetActive(motion.Profile.Traverse);
             foreach(var c in creatures)c.gameObject.SetActive(false);
             ResetGhost();
         }
@@ -107,17 +124,21 @@ namespace OceanRush
         {
             if(lobby || testingLegacy) return;
             float z=motion.Distance,t=(float)motion.Time,x=motion.Lateral;
+            if(motion.Profile.Traverse)MoveLip(z,t);
             if(motion.Barrels)
             {
                 float start=140*Mathf.Floor((z+26)/140)+40;
                 for(int i=0;i<Rows;i++)
                 {
-                    float p=start+i,r=SurfMotion.RadiusAt(p),cx=SurfMotion.Center(p);
+                    float p=start+i,r=SurfMotion.RadiusAt(p),cx=SurfMotion.TubeAxis(p,t,motion.Profile);
+                    float axisFloor=motion.Profile.Traverse?Swell.Surface(cx,p,t,motion.Profile)+.055f:0;
                     for(int j=0;j<Cols;j++)
                     {
                         float angle=Mathf.Lerp(-.79f,Mathf.PI+.79f,j/(Cols-1f));
                         float px=cx+r*Mathf.Cos(angle);
-                        curlPoints[i*Cols+j]=new Vector3(px,Swell.Surface(px,p,t,motion.Profile)+1.955f+r*Mathf.Sin(angle),p);
+                        float floor=motion.Profile.Traverse?axisFloor:
+                            Swell.Surface(px,p,t,motion.Profile)+.055f;
+                        curlPoints[i*Cols+j]=new Vector3(px,floor+1.9f+r*Mathf.Sin(angle),p);
                     }
                 }
                 curlMesh.vertices=curlPoints;curlMesh.RecalculateNormals();curlMesh.RecalculateBounds();
@@ -127,22 +148,6 @@ namespace OceanRush
             {
                 float h=Mathf.Repeat(i*4.17f-t*13,10);
                 rain[i].position=new Vector3(x+(i%2==0?-1:1)*(2.6f+i%7+.32f*h),h-1,z+2+i*13%17);
-            }
-            for(int i=0;i<3;i++)
-            {
-                bool visible=i==0?motion.Landing.Combo>=3:i==1?route.Stars>=2:z>=180;
-                var c=creatures[i];
-                if(c.gameObject.activeSelf!=visible)c.gameObject.SetActive(visible);
-                if(!visible)continue;
-                float a=t*(i==0?2.4f:i==1?1.6f:.94f);
-                float px=x+(i==0?-2.65f:i==1?2.25f:-7.8f),pz=z+(i==0?3:i==1?5:15);
-                px=Mathf.Clamp(px,-13,13);
-                float y=Swell.Surface(px,pz,t,motion.Profile)+(i==0?1.9f:i==1?.19f:2.25f)*Mathf.Sin(a)+(i==1?.22f:0);
-                c.SetPositionAndRotation(new Vector3(px,y,pz),Quaternion.Euler(-(i==1?9:44)*Mathf.Cos(a),i==1?-24:8,0));
-                if((profile.discoveries&(1<<i))==0 && Mathf.Sin(a)>.4f && (!motion.Barrels || !SurfMotion.InTube(z)))
-                {
-                    profile.discoveries|=1<<i; discovery=L("Keşif • ","Found • ")+Animal(i);discoveryUntil=t+2;Persist();
-                }
             }
             TraceStep(t);
         }

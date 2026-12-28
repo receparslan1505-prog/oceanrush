@@ -92,8 +92,8 @@ namespace OceanRush
             float edge=Mathf.Abs(motion.Steering);
             float contact=motion.Flying||motion.Landing.Fallen?0:1;
             wind.volume=motion.Landing.Fallen?0:(.11f+.33f*speed+(motion.Flying?.1f:0))*(1-.68f*tunnel);
-            wind.pitch=.78f+.74f*speed;
-            foamAudio.volume=contact*(.07f+.18f*speed+.16f*edge+.15f*motion.Skills.Spray+impact*.18f);
+            wind.pitch=.16f*motion.Jet+.78f+.74f*speed;
+            foamAudio.volume=contact*(.07f+.18f*speed+.16f*edge+.12f*motion.Jet+.15f*motion.Skills.Spray+impact*.18f);
             foamAudio.panStereo=-.52f*motion.Steering;
             foamAudio.pitch=.82f+.51f*speed;
             tubeAudio.volume=motion.Landing.Fallen?0:tunnel*(.28f+.29f*speed+.11f*(1-motion.Skills.CurrentLine));

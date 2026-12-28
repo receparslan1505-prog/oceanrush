@@ -8,13 +8,26 @@ namespace OceanRush.Tests
     internal sealed class ProjectChecks : ICallbacks
     {
         private const string Request = "Library/OceanRush.runchecks";
+        static bool queued;
 
         [InitializeOnLoadMethod]
-        private static void OnReload()
+        private static void Hook()
         {
             if (File.Exists(Request) && !Application.isBatchMode)
                 EditorApplication.delayCall += Run;
+            EditorApplication.update += Poll;
         }
+
+        static void Poll()
+        {
+            if (queued || Application.isBatchMode || EditorApplication.isCompiling || EditorApplication.isUpdating)
+                return;
+            if (!File.Exists(Request)) return;
+            queued = true;
+            EditorApplication.delayCall += () => { queued = false; Run(); };
+        }
+
+        public static void RunFromBatch() { if (Application.isBatchMode) Run(); }
 
         [MenuItem("Ocean Rush/Run project checks")]
         private static void Run()

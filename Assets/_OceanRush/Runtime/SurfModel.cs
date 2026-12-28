@@ -4,7 +4,7 @@ namespace OceanRush
 {
     public enum LaunchMode { Natural, Release }
 
-    public struct SurfMotion
+    public partial struct SurfMotion
     {
         private const double Tick = 1.0 / 120;
         private double remainder, progress;
@@ -14,20 +14,51 @@ namespace OceanRush
         private int flipDirection;
         private float spin, hold;
         private bool spinning;
+        private int spinDir;
+        private Trick spinKind;
+        public Trick SpinKind => spinKind;
         public bool Grabbing => Flying && hold>.08f;
         public float Yaw => spin;
         private Landing landing;
-        public bool Shield,Barrels;
+        public bool PerfectLandingSlow { get; set; }
+        const float PerfectSlowDuration = .42f;
+        const float PerfectSlowScale = .38f;
+        float perfectSlowLeft;
+        public float PerfectSlowLeft => perfectSlowLeft;
+        public bool Shield,Barrels,Course;
         public float EntrySpeed {get;private set;}
         public float Touchdown {get;private set;}
-        public static float FlowDrive(int clean,float slope)=>Mathf.Min(clean,6)*(.72f+Mathf.Clamp01(-slope)*1.45f);
-        public static float Lift(float speed,int clean,float trim)=>4.8f+.16f*(speed-7)+1.35f*trim+.31f*Mathf.Min(6,clean);
+        public const float FlowCapBase=19f;
+        public const float CruiseCap=25f;
+        public const float NitroCap=27f;
+        public const float SuperNitroCap=32f;
+        public static int ClampFlow(int clean)=>Mathf.Clamp(clean,0,6);
+        public static float FlowDrive(int clean,float slope)=>ClampFlow(clean)*(.72f+Mathf.Clamp01(-slope)*1.45f);
+        public static float Lift(float speed,int clean,float trim)=>4.8f+.16f*(speed-7)+1.35f*trim+.31f*ClampFlow(clean);
+        public static float FlowSpeedCap(int clean)=>Mathf.Min(CruiseCap,FlowCapBase+ClampFlow(clean));
+        public static float RideSpeedCap(int clean,float speed,float nitroTime,bool super,float dt)=>
+            nitroTime>0?(super?SuperNitroCap:NitroCap):Mathf.Max(FlowSpeedCap(clean),speed-10f*dt);
+        public static float StreakTrialSpeed(int clean,int steps=120)
+        {
+            clean=ClampFlow(clean);
+            float speed=9f, cap=FlowSpeedCap(clean);
+            for(int i=0;i<steps;i++)
+                speed=Mathf.Min(cap,speed+(Acceleration(speed,-.28f,0,false)+FlowDrive(clean,-.28f))/120f);
+            return speed;
+        }
+        public static float StreakAirtime(float speed,int clean)=>2f*Lift(speed,clean,0)/10.8f;
         public WaterSkills Skills;
         public int Cleared=>Skills.Cleared;
         public bool HeelSide {get;private set;}
         public static float Center(float z)=>1.55f*Mathf.Sin((z-40)*.069f);
         public static float RadiusAt(float z)=>3.7f+.85f*Mathf.Clamp01(Mathf.Abs(z%140-69)-22);
         public static bool InTube(float z)=>z%140>=40 && z%140<=98;
+        public static float TubeAxis(float z,float t,BreakProfile profile)
+        {
+            if(!profile.Traverse)return Center(z);
+            var row=new BreakRow(z,t,profile);
+            return row.Side*(row.Bank+2.25f);
+        }
         public static bool HitsWall(float z,float x,float height)
         {
             if(!InTube(z)) return false;
@@ -36,16 +67,24 @@ namespace OceanRush
             float dy=Mathf.Max(1.9f-height,height+1.7f-1.9f);
             return dx*dx+dy*dy>r*r;
         }
+        public const float BalanceAssist=9f;
+        public static float BalanceWindow=>Landing.FallLimit+BalanceAssist;
+        public static float ApplyBalance(float error)=>Mathf.Max(0,error-BalanceAssist);
+        public static bool InBalanceWindow(float rawError)=>rawError>Landing.FallLimit && rawError<=BalanceWindow;
         void Impact(float error)
         {
-            if(error>40 && Shield) { Shield=false; error=40; }
+            if(Power==4 && PowerTime>0)error=ApplyBalance(error);
+            int before=landing.Score;
+            if(error>Landing.FallLimit && Shield) { Shield=false; error=Landing.FallLimit; }
             landing.Resolve(error);
+            if(Power==5 && PowerTime>0 && landing.Combo>1)ExtraScore+=landing.Score-before;
+            if(landing.Result==Grade.Perfect && PerfectLandingSlow) perfectSlowLeft=PerfectSlowDuration;
             if(landing.Fallen) Speed=0;
         }
         public Landing Landing => landing;
         public float Flip => flip;
         public BreakProfile Profile;
-        public Quaternion AirRotation => Quaternion.Euler(0,32*Steering+spin,0)
+        public Quaternion AirRotation => Quaternion.Euler(0,BoardYaw+spin,0)
             * Quaternion.Euler(pitch+flip,0,bank);
         public void Reset() { this = new SurfMotion { Profile=Profile, Speed=9, Energy=1 }; }
         public double Time { get; private set; }
@@ -66,13 +105,19 @@ namespace OceanRush
 
         public void Step(float seconds, RideCommand command, LaunchMode mode = LaunchMode.Natural)
         {
-            if (landing.Fallen) return;
+            if (landing.Fallen) { perfectSlowLeft=0; return; }
+            if(perfectSlowLeft>0 && !Flying && PerfectLandingSlow)
+            {
+                perfectSlowLeft=Mathf.Max(0,perfectSlowLeft-seconds);
+                seconds*=PerfectSlowScale;
+            }
             if(Flying && !spinning && flipDirection==0 && landing.Chain<landing.Capacity)
             {
                 flipDirection=landing.CanChain(command.Flip>0?Trick.Front:Trick.Back)?command.Flip:0;
-                spinning=command.Spin && flipDirection==0 && landing.CanChain(Trick.Spin);
+                if(command.Spin && flipDirection==0) BeginSpin(command.SpinSign);
             }
             if (Time == 0) { Speed = 9; Energy = 1; }
+            if(command.Nitro && seconds>0)Fire();
             remainder += Mathf.Max(0,seconds);
             releasePending |= command.Release;
             while (remainder >= Tick && !landing.Fallen)
@@ -80,14 +125,28 @@ namespace OceanRush
                 remainder -= Tick;
                 Simulate((float)Tick, command, mode);
                 Time += Tick;
+                if(landing.Fallen){NitroTime=PowerTime=0;Reserve=0;Shield=false;Super=false;}
             }
         }
 
         public static float Acceleration(float speed, float slope, float trim, bool boost)
             => (9-speed)*.85f - 12*slope - trim*1.8f + (boost ? 8 : 0);
 
+        void BeginSpin(int sign)
+        {
+            bool reverse=sign<0;
+            Trick next=reverse
+                ? (landing.CanChain(Trick.Reverse)?Trick.Reverse:Trick.None)
+                : (landing.CanChain(Trick.Spin)?Trick.Spin:Trick.None);
+            if(next==Trick.None && (landing.Scored(Trick.Spin)||landing.Scored(Trick.Reverse)) && landing.CanChain(Trick.Spin540))
+                next=Trick.Spin540;
+            if(next==Trick.None) return;
+            spinning=true; spinKind=next; spinDir=reverse?-1:1;
+        }
+
         private void Simulate(float dt, RideCommand cmd, LaunchMode mode)
         {
+            PowerTick(dt);
             releaseWindow = releasePending && !Flying ? .27f : releaseWindow-dt;
             releasePending = false;
             crestWindow -= dt;
@@ -101,21 +160,27 @@ namespace OceanRush
             }
             else if (!cmd.Boost) Energy = Mathf.Min(1,Energy+dt*.23f);
 
+            float oldX=Lateral;
             Steering = cmd.Stick.x;
             Trim = cmd.Stick.y;
-            Lateral = Mathf.Clamp(Lateral+6*Steering*dt, -Limit, Limit);
+            if(Profile.Traverse) TrackFace(dt);
+            else Lateral = Mathf.Clamp(Lateral+6*Steering*dt, -Limit, Limit);
             float t=(float)Time;
             float slope=(Swell.Surface(Lateral,Distance+1,t,Profile)-Swell.Surface(Lateral,Distance-1,t,Profile))*.5f;
             float elevation=Swell.Surface(Lateral,Distance,t,Profile);
             float pump=Skills.Stroke(dt,slope,elevation,Steering,Trim,Speed,Flying);
             if (!Flying)
-                Speed=Mathf.Clamp(Speed+pump + dt*(Acceleration(Speed,slope,Trim,Boosting)+FlowDrive(landing.Flow,slope)),5,19+landing.Flow);
+                Speed=Mathf.Clamp(Speed+pump + dt*(Acceleration(Speed,slope,Trim,Boosting)+FaceDrive+FlowDrive(landing.Flow,slope)+Jet*17),5,RideSpeedCap(landing.Flow,Speed,NitroTime,Super,dt));
             EntrySpeed=Speed;
             float previous=Distance;
             progress += Speed*Tick;
-            float level=Swell.Surface(Lateral,Distance,t+dt,Profile)+.055f;
-            bool wall=Barrels && HitsWall(Distance,Lateral,Flying?Mathf.Max(0,FlightY-level):0);
-            if(Barrels)Skills.Tube(dt,previous,Distance,Lateral,Flying,wall);
+            float level=Profile.Traverse?Swell.Board(new Vector3(Lateral,0,Distance),BoardYaw/32,t+dt,1,Profile).position.y:
+                Swell.Surface(Lateral,Distance,t+dt,Profile)+.055f;
+            if(Course && CheckReefs(oldX,previous,Flying?FlightY:level))return;
+            float tubeX=Barrels?Lateral-TubeAxis(Distance,t+dt,Profile)+Center(Distance):Lateral;
+            float floor=Barrels && Profile.Traverse?Swell.Surface(TubeAxis(Distance,t+dt,Profile),Distance,t+dt,Profile)+.055f:level;
+            bool wall=Barrels && HitsWall(Distance,tubeX,(Flying?Mathf.Max(level,FlightY):level)-floor);
+            if(Barrels)Skills.Tube(dt,previous,Distance,tubeX,Flying,wall);
             if(wall)
             {
                 if(!Flying) landing.TakeOff();
@@ -141,8 +206,9 @@ namespace OceanRush
                 }
                 if(spinning)
                 {
-                    spin+=720*dt;
-                    if(spin>=360) { spin=0; spinning=false; landing.Credit(Trick.Spin); }
+                    spin+=spinDir*720*dt;
+                    if(spinDir>0 && spin>=360 || spinDir<0 && spin<=-360)
+                    { spin=0; spinning=false; landing.Credit(spinKind); spinKind=Trick.None; }
                 }
                 if(hold<=0) HeelSide=cmd.Heel;
                 hold=cmd.Grab && !spinning && flipDirection==0 && Mathf.Abs(spin)<.01f ? hold+dt:0;
@@ -151,9 +217,8 @@ namespace OceanRush
                 FlightY += velocity*dt;
                 if (velocity <= 0 && FlightY <= level)
                 {
-                    var normal = Swell.Normal(Lateral,Distance,t+dt,Profile);
                     Touchdown=-velocity;
-                    Impact(Vector3.Angle(AirRotation*Vector3.up,normal));
+                    Impact(Swell.LandingError(Lateral,Distance,t+dt,AirRotation,Profile));
                     Flying = false;hold=0;
                     cooldown = .45f;
                     velocity = 0;
@@ -163,6 +228,11 @@ namespace OceanRush
 
             // Require a real climb before the crest. Tiny ripples cannot retrigger a jump.
             if (cooldown > 0) return;
+            if(Profile.Traverse)
+            {
+                if(!Attached || releaseWindow<=0 || Trim<.28f || Speed<7 || FaceOffset>2.35f)return;
+                crestWindow=.1f;
+            }
             ascent = Mathf.Max(ascent, slope);
             approaching = slope < .12f && slope < ascent;
             if (slope <= .04f && ascent > .12f)
@@ -173,7 +243,7 @@ namespace OceanRush
             if (crestWindow <= 0 || Speed < 7 || Trim < -.45f) return;
             if (mode == LaunchMode.Release && releaseWindow <= 0) return;
             landing.TakeOff();
-            spin=hold=0; spinning=false; pitch=-6; bank=flip=0; flipDirection=0;
+            spin=hold=0; spinning=false; spinDir=0; spinKind=Trick.None; pitch=-6; bank=flip=0; flipDirection=0;
             Flying = true;
             Boosting = false;
             Jumps++;
@@ -196,10 +266,11 @@ namespace OceanRush
             return index * Spacing + Mathf.Sign(index) * edge * edge * .45f;
         }
 
-        public static float Height(float x, float z, float time, BreakProfile profile = default)
+        // The large swell defines the crest. Small cross waves must not reverse steering at a peak.
+        internal static float PhaseAt(float x,float z,float time,BreakProfile profile,out float group)
         {
             float phase = profile.Phase + .205f*z + .12f*x - 1.02f*time + .48f*Mathf.Sin(.23f*x + .25f*time);
-            float group=0;
+            group=0;
             if(profile.Endless)
             {
                 float late=Mathf.Clamp01(z/1050);
@@ -208,6 +279,13 @@ namespace OceanRush
                     Mathf.SmoothStep(0,1,Mathf.Clamp01(z/240));
                 phase+=.85f*Mathf.Sin(z*.048f-time*.19f)+.22f*group*Mathf.Sin(phase);
             }
+            return phase;
+        }
+
+        public static float Height(float x, float z, float time, BreakProfile profile = default)
+        {
+            if(profile.Traverse)return new BreakRow(z,time,profile).Height(x);
+            float phase=PhaseAt(x,z,time,profile,out float group);
             float main = profile.Style switch
             {
                 WaveStyle.Steep => 1.65f*Mathf.Sin(phase)+.5f*Mathf.Sin(2*phase-.65f),
@@ -230,6 +308,17 @@ namespace OceanRush
             if (u+v <= 1)
                 return Height(x0,z0,time,profile)*(1-u-v) + b*u + c*v;
             return Height(x0+Spacing,z0+Spacing,time,profile)*(u+v-1) + b*(1-v) + c*(1-u);
+        }
+
+        // Compare the deck normal with the local support plane. Yaw by itself is not a landing fault.
+        public static float LandingError(float x,float z,float time,Quaternion board,BreakProfile profile)
+        {
+            var up=board*Vector3.up;
+            if(!profile.Traverse)return Vector3.Angle(up,Normal(x,z,time,profile));
+            var forward=board*Vector3.forward;
+            float heading=Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg;
+            var contact=Board(new Vector3(x,0,z),heading/32,time,1,profile);
+            return Vector3.Angle(up,contact.rotation*Vector3.up);
         }
 
         public static Vector3 Normal(float x,float z,float time,BreakProfile profile)
@@ -264,10 +353,11 @@ namespace OceanRush
             for (int j=-radius; j<=radius; j++)
             {
                 float pz = cz + (eco?EcoOffset(j):Offset(j));
+                BreakRow row=profile.Traverse?new BreakRow(pz,time,profile):default;
                 for (int i=-radius; i<=radius; i++)
                 {
                     float px = cx + (eco?EcoOffset(i):Offset(i));
-                    vertices[next++] = new Vector3(px, Height(px,pz,time,profile), pz);
+                    vertices[next++] = new Vector3(px, profile.Traverse?row.Height(px):Height(px,pz,time,profile), pz);
                 }
             }
         }

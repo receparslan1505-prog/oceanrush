@@ -18,7 +18,7 @@ namespace OceanRush
         bool lobby,finished,primary;
         RectTransform sheet,rail;
         Text hint,metrics,home;
-        float nextHud;
+        float nextHud,recordUntil;
         public int Points => route.Points(motion);
         public bool Done => finished;
         public bool Passed => primary;
@@ -37,6 +37,10 @@ namespace OceanRush
             route=new BayRoute { Width=1.8f,Seed=seed };
             BuildAudio(); BuildBay(); BuildExplore();
             BuildPanel(safe);
+            BuildHarbour();
+            compass=Line(rail,"Navigation",.316f,.565f,.368f,.077f,Ink,true);
+            Round((RectTransform)compass.transform.parent);
+            compass.color=Aqua;
             lobby=!testingLegacy;
             RefreshPanel();
         }
@@ -49,13 +53,13 @@ namespace OceanRush
         public void PlayCourse(int index)
         {
             if(index>=0 && !profile.CanPlay(index)) return;
-            mode=index>=0?SessionMode.Career:index==-2?SessionMode.Sprint:index==-3?SessionMode.Practice:SessionMode.Endless;
+            mode=index>=0?SessionMode.Career:index==-2?SessionMode.Sprint:index==-3?SessionMode.Practice:index==-4?SessionMode.Explore:SessionMode.Endless;
             if(index>=0) profile.world=index/20;
             notice="";
             testingLegacy=false;
             selected=index;
             level=index<0?null:levels[index];
-            waveStyle=level?.style??(WaveStyle)profile.world;
+            waveStyle=Exploring || mode==SessionMode.Practice?breakStyle:level?.style??(WaveStyle)profile.world;
             seed=Exploring?137:level?.seed??Random.Range(0,997);
             launchMode=LaunchMode.Natural;
             lobby=false;
@@ -65,9 +69,13 @@ namespace OceanRush
         {
             FinishSample();
             runId=profile.paidRun+1;deltaXp=deltaCoins=0;
-            finished=primary=false; earned=0; nextHud=0;
+            finished=primary=false; earned=0; nextHud=recordUntil=0;
             route=new BayRoute{Width=level?.width??1.8f,Seed=seed,World=profile.world};
-            motion.Profile=new BreakProfile(waveStyle,seed,mode==SessionMode.Endless && !testingLegacy,profile.world);
+            var line=!lobby && (mode==SessionMode.Practice || Exploring)?rideLine:RideLine.Classic;
+            route.Line=line;
+            motion.Profile=new BreakProfile(waveStyle,seed,mode==SessionMode.Endless && !testingLegacy,profile.world,line);
+            if(motion.Profile.Traverse)launchMode=LaunchMode.Release;
+            if(!lobby)ApplyCollection();
             ResetExplore();
             RefreshPanel();
         }
@@ -81,7 +89,8 @@ namespace OceanRush
                 if(l.LandedTrick==Trick.Front || l.LandedTrick==Trick.Back) route.Flips++;
             }
             if(Mathf.Abs(motion.Lateral)>1.2f) route.Turned=true;
-            bool collect=!testingLegacy && !l.Fallen && route.Collect(motion.Distance,motion.Lateral,Exploring && power==1);
+            bool collect=!testingLegacy && !l.Fallen && route.Collect(motion.Distance,motion.Lateral,motion.Magnet);
+            JetStep();
             ExploreStep();
             MoveBay(dt);
             SoundStep(!wasFlying && motion.Flying,landed,collect);
@@ -101,11 +110,12 @@ namespace OceanRush
                 BankRun();
                 RefreshPanel();
             }
-            else if(!Exploring && mode!=SessionMode.Practice && Points>profile.record && (landed || collect))
+            else if(RecordBreakUpdates(Exploring,mode==SessionMode.Practice,Points,profile.record,landed,collect))
             {
                 profile.record=Points;
+                recordUntil=(float)motion.Time+1.1f;
             }
-            if(motion.Time>=nextHud || collect || landed)
+            if(motion.Time>=nextHud || collect || landed || l.Fallen)
             {
                 nextHud=(float)motion.Time+.12f;
                 metrics.text=$"{(int)motion.Distance} m    /    {route.Stars} {L("YILDIZ","STARS")}    /    ×{l.Combo}";
@@ -113,8 +123,24 @@ namespace OceanRush
                 else if(mode==SessionMode.Sprint) hint.text=$"{Mathf.Max(0,60-(int)motion.Time)} s   •   {Points}";
                 else hint.text=motion.Time<8?(profile.leftHand?L("Sağ • yön     Sol • hız","Right • steer     Left • boost"):L("Sol • yön     Sağ • hız","Left • steer     Right • boost")):WorldName;
                 if(Exploring) hint.text=ExploreHint();
+                if(motion.Profile.Traverse && !l.Fallen && motion.Time<7 && !motion.Barrels)
+                    hint.text=L("Yukarı • tepe    Aşağı • dip    Yana • açıl","Up • crest    Down • trough    Side • leave");
                 else if(discoveryUntil>motion.Time) hint.text=discovery;
                 else if(l.Fallen) hint.text=$"+{deltaCoins} {L("altın","gold")}   +{deltaXp} XP";
+                if(motion.ReefUntil>motion.Time)
+                    hint.text=motion.ReefEvent switch{
+                        1=>L("Yakın geçiş +","Close pass +")+SurfMotion.ReefNearScore,2=>L("Sürtünme • Hız kaybı","Scrape • Speed lost"),
+                        3=>L("Kalkan kırıldı","Shield spent"),_=>L("Kayaya çarptın • Tekrar dokun","Rock impact • Tap to retry")};
+                else if(recordUntil>motion.Time && !l.Fallen)
+                    hint.text=L("Yeni rekor","New best");
+                else if(motion.Course && !l.Fallen && !motion.Barrels)
+                {
+                    float p=motion.Distance%Reef.Period;
+                    if(Mathf.Abs(cascade.position.z-motion.Distance)<18 && Mathf.Abs(motion.Lateral-6*motion.Profile.Side)<3)
+                        hint.text=L("Şelale • Turkuaz çizgiler akıntı bölgesi","Falls • Turquoise marks the current");
+                    else if(p>53 && p<101)hint.text=L("← Adanın iki yanı açık →","← Pass either side →");
+                    if(p>147 && p<186 || p>198 && p<248)hint.text=L("Çıkış • Ortadaki altın yıldızları izle","Exit • Follow the gold stars");
+                }
             }
         }
         string Coach()
@@ -136,7 +162,10 @@ namespace OceanRush
             if(mode==SessionMode.Practice || lobby || testingLegacy) return;
             if(Exploring)
             {
-                if(finished && Points>profile.exploreBest) { profile.exploreBest=Points; Persist(); }
+                int best=profile.exploreBest,distance=profile.exploreDistance;
+                profile.exploreBest=Mathf.Max(best,Points);
+                profile.exploreDistance=Mathf.Max(distance,(int)motion.Distance);
+                if(best!=profile.exploreBest || distance!=profile.exploreDistance)Persist();
                 return;
             }
             int gold=profile.coins,xp=profile.xp;

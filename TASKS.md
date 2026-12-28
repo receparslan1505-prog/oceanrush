@@ -1,6 +1,6 @@
 # Ocean Rush görev panosu
 
-Kutular yalnızca bağlı listelerde tutulur. Sıra numarası önceliği, Önkoşul alanı bağımlılığı gösterir. Mac erişimi açıldığında iOS kolu ana sprintle paralel ilerleyebilir.
+Kutular yalnızca bağlı listelerde tutulur. Sıra numarası önceliği, Önkoşul alanı bağımlılığı gösterir. iOS beklemede. [Android kalite planı · 110 görev](Docs/AndroidRoadmap.md) · [İndirme listesi](Docs/AndroidAssets.md).
 
 | Liste | Görev | Hedef |
 |---|---:|---|
@@ -21,7 +21,7 @@ Her görevde sohbet değiştirmeye gerek yok. Tasarım görüşü için ilgili k
 
 ## Çalışma düzeni
 
-- **Sıradaki iş** [BUGFIX-020 · S22 performans karşılaştırması](Docs/Bugfix.md).
+- **Sıradaki iş** [OR-084 · Sahilde karakter seçimini geliştir](Docs/AndroidRoadmap.md). S22 erişildiğinde [BUGFIX-020](Docs/Bugfix.md) paralel ilerler. Aşağıdaki sayılar önceki panoya aittir.
 - İlk planda 44/59 tamamlandı (%74,6). Yeni listede 19/20 tamamlandı. Öneriler dahil toplam 63/79 (%79,7). DEV-020, DEMO-011 ve QA-001–003 için cihaz kontrolleri açık.
 - Önkoşullar sağlandığında görevi al. Kabul ölçütünü doğrulamadan kutuyu kapatma.
 - Her oturum sonunda ilgili görev altına tarih, yapılan değişiklik, cihaz veya test sonucu ve varsa engeli ekle. Sonraki adımı README.md içinde güncelle.
@@ -45,3 +45,12 @@ Her görevde sohbet değiştirmeye gerek yok. Tasarım görüşü için ilgili k
 | 27.12.2026 | EX-001–005 | Unity | [Keşif ve hayalet sürüş](Docs/Explore/Report.md) · 128/128 | Cihaz ve yayın kontrolleri |
 | 27.12.2026 | BUGFIX-001–013 | Unity EditMode ve Play Mode | [132 test, 18 model, 252 ayak kontrolü](Docs/Surf/Report.md) | BUGFIX-014 |
 | 27.12.2026 | BUGFIX-014–019 | Unity EditMode ve Play Mode | [139 test ve gece tüpü](Docs/Technique/Report.md) | BUGFIX-020 · S22 |
+| 28.12.2026 | OR-075 | Unity EditMode | [164/164, seri 0/3/6 hız 11,27 / 13,55 / 15,83 m/s](Docs/Harbour/Report.md) | OR-076 |
+| 28.12.2026 | OR-076 | Unity EditMode | [173/173, 15 numara tablosu](Docs/Harbour/Report.md) | OR-077 |
+| 28.12.2026 | OR-077 | Unity EditMode | [182/182, havada zincir](Docs/Harbour/Report.md) | OR-078 |
+| 28.12.2026 | OR-078 | Unity EditMode | [200/200, 40–49° denge penceresi](Docs/Harbour/Report.md) | OR-079 |
+| 28.12.2026 | OR-079 | Unity EditMode | [208/208, yakın geçiş 75 ve tüp 250–600](Docs/Harbour/Report.md) | OR-080 |
+| 28.12.2026 | OR-080 | Unity EditMode | [214/214, tekrar 1/2–1/4](Docs/Harbour/Report.md) | OR-081 |
+| 28.12.2026 | OR-081 | Unity EditMode | [220/220, rekor sırasında kontrol açık](Docs/Harbour/Report.md) | OR-082 |
+| 28.12.2026 | OR-082 | Unity EditMode | [227/227, yunus 3/10/15 ve balina 180–242 m](Docs/Harbour/Report.md) | OR-083 |
+| 28.12.2026 | OR-083 | Unity EditMode | [234/234, lobby alt sayfa kamerası taban pozda kalır](Docs/Harbour/Report.md) | OR-084 |

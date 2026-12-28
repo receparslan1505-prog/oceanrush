@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using UnityEngine;
 
 namespace OceanRush
@@ -75,13 +76,30 @@ namespace OceanRush
         public BaySave Load() => Read(path) ?? Read(path+".tmp") ?? Read(path+".bak") ?? BaySave.Fresh();
         public void Save(BaySave state)
         {
-            string tmp=path+".tmp";
-            File.WriteAllText(tmp,JsonUtility.ToJson(state));
+            string tmp=path+".tmp",bak=path+".bak",gate=path+".lock";
+            using var hold=new FileStream(gate,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+            DurableWrite(tmp,JsonUtility.ToJson(state));
             if(Read(tmp)==null) throw new InvalidDataException("Invalid profile");
-            if(Read(path)!=null) File.Copy(path,path+".bak",true);
-            if(File.Exists(path)) File.Delete(path);
-            File.Move(tmp,path);
-            if(!File.Exists(path+".bak")) File.Copy(path,path+".bak");
+            if(File.Exists(path))
+            {
+                try { File.Replace(tmp,path,bak); }
+                catch(Exception ex) when (ex is IOException || ex is NotSupportedException || ex is UnauthorizedAccessException)
+                {
+                    if(Read(path)!=null) File.Copy(path,bak,true);
+                    if(File.Exists(path)) File.Delete(path);
+                    File.Move(tmp,path);
+                }
+            }
+            else File.Move(tmp,path);
+            if(!File.Exists(bak)) File.Copy(path,bak);
+        }
+        static void DurableWrite(string file,string json)
+        {
+            using var stream=new FileStream(file,FileMode.Create,FileAccess.Write,FileShare.None);
+            using var writer=new StreamWriter(stream,new UTF8Encoding(false));
+            writer.Write(json);
+            writer.Flush();
+            stream.Flush(true);
         }
     }
 
@@ -91,7 +109,8 @@ namespace OceanRush
         public int Seed,World;
         public RideLine Line;
         public float Width;
-        public int Stars, Risk;
+        public int Stars, Risk, Flips, Clean;
+        public bool Turned;
         int last;
         public static float Intensity(float z) => 1+.65f*Mathf.SmoothStep(0,1,Mathf.Clamp01(z/1200));
         public float X(int id,bool risk)

@@ -20,6 +20,39 @@ namespace OceanRush
         {
             points.Add(p);colors.Add(c);uv.Add(tex);
         }
+        public void Triangle(Vector3 a,Vector3 b,Vector3 c,Color color)
+        {
+            int k=points.Count;
+            Point(a,color);Point(b,color);Point(c,color);
+            indices.Add(k);indices.Add(k+1);indices.Add(k+2);
+        }
+        public void FacetStar(Color c,float outer=.48f,float inner=.23f,float depth=.145f)
+        {
+            Vector3 Tip(int i)
+            {
+                float a=i*Mathf.PI*.2f;
+                return new Vector3(Mathf.Sin(a),Mathf.Cos(a),0)*(i%2==0?outer:inner);
+            }
+            for(int i=0;i<10;i++)
+            for(int s=-1;s<=1;s+=2)
+                Triangle(Vector3.forward*(depth*s),Tip(i+s),Tip(i),c);
+        }
+        public void HexCoin(Color c,float radius=.44f,float depth=.12f)
+        {
+            Vector3 Hex(int i,float z)
+            {
+                float a=i*Mathf.PI/3f;
+                return new Vector3(Mathf.Cos(a)*radius,Mathf.Sin(a)*radius,z);
+            }
+            for(int i=0;i<6;i++)
+            {
+                int n=(i+1)%6;
+                Triangle(Vector3.forward*depth,Hex(n,depth),Hex(i,depth),c);
+                Triangle(Vector3.forward*-depth,Hex(i,-depth),Hex(n,-depth),c);
+                Triangle(Hex(i,depth),Hex(n,depth),Hex(n,-depth),c);
+                Triangle(Hex(i,depth),Hex(n,-depth),Hex(i,-depth),c);
+            }
+        }
         public void Join(int count,bool reverse=false)
         {
             int start=points.Count-2*count;

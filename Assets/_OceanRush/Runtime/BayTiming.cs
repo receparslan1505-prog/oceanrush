@@ -53,7 +53,17 @@ namespace OceanRush
                 memoryPeak=System.Math.Max(memoryPeak,UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong());
                 sampleAt=elapsed+1;
             }
+            if(frames==1 || frames%45==0) SyncQualityTier();
             if(elapsed>=1800) FinishSample();
+        }
+        public void SyncQualityTier()
+        {
+            if(profile==null) return;
+            int? frameMs=frames>=90?Percentile95():null;
+            var band=QualityTier.Recommend(QualityTier.Probe(frameMs));
+            QualityTier.Remember(profile.eco,band);
+            if(!Application.isMobilePlatform) return;
+            waterQuality=QualityTier.WaterQuality(profile.eco,band);
         }
         void FinishSample()
         {
@@ -67,6 +77,7 @@ namespace OceanRush
                     $"p95 (ms, capped at 500): {Percentile95()} / over budget +1ms: {lateFrames} / initial battery: {initialTemp}\n"+
                     $"{lastRun}\nKare: {frames} / 33,34 ms üzeri: {slow} / En uzun: {peak*1000:F1} ms\n"+
                     $"Unity peak {memoryPeak/1048576f:F1} MiB / battery {battery} / menu ready {startup:F2}s / target {Application.targetFrameRate} FPS\n"+
+                    $"quality {QualityTier.Last} / water {waterQuality} / user eco {profile.eco}\n"+
                     $"Geçiş hazırlığı: {transition*1000:F1} ms / en uzun kare anı: {peakAt:F2} s\n"+
                     $"Ses katmanları: {(layersFailed?"hata":layerWorld>=0?AudioSynth.Theme(layerWorld).Name:"hazırlanıyor")} / menü {(menuLayer && menuLayer.clip?"var":"yok")} / ipucu {(cueClips!=null?"var":"yok")}\n"+
                     RunTally.Report(motion);

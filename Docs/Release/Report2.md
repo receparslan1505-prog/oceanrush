@@ -1,6 +1,32 @@
 # Yayın hazırlığı · OR-109, OR-110, OR-113 · 28 Aralık 2026
 
-Bu rapor `receparslan1505-prog/oceanrush-audio-social` dalında hazırlandı. Yol haritası ve pano dosyalarına dokunulmadı. APK veya AAB üretilmedi, emülatör kullanılmadı, imza anahtarı oluşturulmadı ve dış servise yükleme yapılmadı.
+## Ana dal · w03
+
+**OR-109 hazırlığı tamam, kutu açık.** Keşif → Canlılar → Kaynaklar sayfası CRLF, CR ve LF satır sonlarını normalleştirir. On Sketchfab kaydına Kai gövdesinin Meshy atfı, kaynak ve CC BY 4.0 bağlantıları ile değişiklik notu eklendi. Unity bildirimleri sayfasında kurulu Cinemachine 6.7.0 ve Universal Render Pipeline 17.7.0 paketlerinin `Third Party Notices.md` metinleri çevrimdışı okunabilir. Paket sürümü değişirse `Resources/UnityNotices.txt` yeniden denetlenmeli. Yerel hata kaydı açılışta bağlanır ve sahne kapanınca ayrılır. Sahip kararları ve özellikle Kai kaplamasının kullanım izni aşağıdaki listede açık.
+
+**OR-110 hazırlığı tamam, kutu açık.** [Kontrol listesi](Checklist.md) ve ayrı `AndroidBundle.cs` üreticisi birleştirildi. Kalıcı paket kimliği, imza ve kapalı test için sahip kararı bekleniyor. AAB veya anahtar üretilmedi, yükleme yapılmadı.
+
+**Manifest bulgusu.** SDK 36.0.0 `aapt dump badging` çıktısında hem `OceanRush-fix16.apk` hem de `OceanRush-w03.apk` için `android.permission.INTERNET` ve `android.permission.VIBRATE` var. Unity'nin oluşturduğu `unityLibrary/src/main/AndroidManifest.xml` internet iznini zaten içeriyor. `submitAnalytics: 0` ve `ForceInternetPermission: 0` bu izni kaldırmadı. `PlayerStaysOfflineAndKeyless` editör ayarlarını denetliyor. Oyunun ağ trafiği bu çalışmada ölçülmedi. Yayından önce izin kaynağı ayrıştırılmalı, gereksizse kaldırılmalı ve son paket ayrıca doğrulanmalı.
+
+**OR-113 otomasyon değişiklikleri.** Yazılım çizicili soğuk açılışta ilk görüntü hâlâ yükleme ekranıydı ve sonraki dokunuşlar menüde kaldı. Sonsuz raporunun değişmediğini fark eden betik turu durdurdu (`Logs/emu/w03/tour/`). Artık başlangıçta ve dönüşlerde dört düğmenin dolgu rengi ham RGBA ekranında görülene kadar bekleniyor. Ara sayfalarda menüden çıkıldığı kontrol ediliyor. Her sürüşte önceki rapordan farklı ve moda uygun bir kayıt aranıyor. Sonsuz, Yarış, Serbest ve Keşif için beklenen değerler sırasıyla `-1`, `-2`, `-3`, `-4`. `Tools/test_emulator_regression.py` 9/9 geçti. Derleme kapanışında ilk ADB sorgusunda cihaz henüz listelenmemişse betik artık bağlantıyı en çok 15 saniye bekliyor (`test_reconnect_after_build`). Windows ADB çıktısında fazladan CR oluşmasını önleyen `test_windows_adb_normalizes_only_text` de geçiyor. Diğer yeni kontroller `test_lobby_wait_distinguishes_boot_and_menu` ile `test_missed_mode_or_stale_report_fails`. Arayüz rengi veya düzeni değişirse betiğin örnekleme noktaları tekrar denetlenmeli.
+
+İlk emülatör derlemesinde `Logs/emu/w03/credits1.png` 1/11 Sketchfab kaydını, `kai.png` 11/11 Meshy kaydını gösteriyor. `notices.png` ve `notices2.png` sayfalarında paket bildirimleri açıldı. Gezinme ve geri dönüş denendi. Kaynak bildirimlerini yeniden üretmek için ilgili iki paketin `Library/PackageCache` dizinindeki metinleri paket adlarıyla sırayla birleştir.
+
+### OR-113 · Gerçek emülatör turu geçti
+
+Android 17, `emulator-5554`, 2400×1080 yatay. İlk paketle `Logs/emu/w03/hardware/` altında, ikinci paketle `Logs/emu/w03/verified/` altında 11/11 adım doğrulandı. Son tur 28.12.2026 13:54:06 TRT'de başladı. Menü, Kariyer, Görevler, Ayarlar, Mağaza, Sonsuz, 60 sn yarış, Serbest, Keşif menüsü, Keşif ve ana menüye dönüş görüntüleri incelendi. Dört rapor da yenilendi ve doğru mod kodunu taşıyor. `report.json` içinde `passed`, `last_run_fresh=true`, sıfır çökme ve sıfır istisna kaydı var. Windows'ta metin çıktısındaki çift CR giderildi. Emülatör kilidi bırakıldı.
+
+`Builds/OceanRush-w03.apk` 38.287.186 bayt, `com.oceanrush.prototype`, 0.12.0 (14), IL2CPP, yalnız ARM64, API 26–36. SHA-256 `302dc584fee3776aff1ebce820b2f56dda4d9f21c6a8abb3d935b701e87e83d9`. İlk paket `Builds/OceanRush-w03-first-pass.apk` olarak korundu. İki derleme sıfır hatayla tamamlandı. Cihaz sıcaklığı ve FPS için S22 ölçümleri bekleniyor.
+
+```powershell
+py Tools/test_emulator_regression.py
+py Tools/emulator_regression.py --dry-run
+py Tools/emulator_regression.py Builds/OceanRush-w03.apk --serial emulator-5554 --strict --lock-wait 1500
+```
+
+## Birleştirme öncesi denetim
+
+Aşağıdaki ilk rapor paralel dalın denetim ve kuru çalışma sonuçlarını içerir.
 
 ## Özet
 
@@ -149,7 +175,7 @@ Seçenekler: `--adb`, `--serial`, `--out`, `--lock-wait`, `--ride`, `--launch-wa
 7. Her adımda ekran görüntüsü alınır ve sürecin yaşadığı doğrulanır.
 8. Logcat çökme, yerel sinyal ve ANR için taranır. Unity istisnaları ayrıca listelenir.
 9. `bay-last-run.txt` alınır. Dosya yoksa veya bu turda yenilenmediyse tur başarısız sayılır.
-10. `report.md`, `report.json`, `commands.txt`, `logcat.txt`, `bay-last-run.txt` ve ekran görüntüleri `Logs/emulator-regression/<zaman>/` altına yazılır.
+10. `report.md`, `report.json`, `commands.txt`, `logcat.txt`, `bay-last-run.txt`, moda göre tur raporları ve ekran görüntüleri `Logs/emu/regression/<zaman>/` altına yazılır.
 
 ### Düğme konumları
 

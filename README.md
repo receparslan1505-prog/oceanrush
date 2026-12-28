@@ -1,10 +1,12 @@
 # Ocean Rush
 
-[Sonraki görev OR-084](Docs/AndroidRoadmap.md) · [İndirilecek modeller ve dokular](Docs/AndroidAssets.md) · Android öncelikli, iOS beklemede.
+[Sıradaki adım OR-084 · Sahilde karakter seçimi](Docs/AndroidRoadmap.md) · [İndirilecek modeller ve dokular](Docs/AndroidAssets.md) · Android öncelikli, iOS beklemede.
 
 Yatay ekranda iki başparmakla oynanan 2.5D sörf oyunu. İsim geçici. Windows'ta Android öncelikli, aynı depodan Mac'te iOS hedefleniyor.
 
 **28 Aralık 2026** · [Düzeltmeler 0.12.0](Docs/Fixes/Report.md) · [Ses](Docs/Audio/Report.md) · [Sosyal](Docs/Social/Report.md) · [Liman, keşif ve seri iniş 0.11.1](Docs/Harbour/Report.md) · [Deniz yaşamı 0.10.0](Docs/Living/Report.md) · [Koy ve nitro 0.9.0](Docs/Course/Report.md) · [Çapraz sürüş 0.8.0](Docs/Traverse/Report.md) · [Kai ve kıyılar 0.7.0](Docs/Coastal/Report.md) · [Kai Blender düzenlemesi 0.6.2](Docs/KaiFit/Report.md). Sürüş becerileri 0.6.0. [Oynanış ve test raporu](Docs/Technique/Report.md)
+
+**w03 · 28 Aralık 2026** · [Görevler, günlük seri ve şampiyona](Docs/Challenges/Report.md) · [Emülatör regresyonu ve yayın hazırlığı](Docs/Release/Report2.md). Görevler'den günlük ve haftalık ödülleri topla veya dört etaplı Şampiyona'ya gir. KOY ile yarım bıraktığın etabı yeniden deneyebilirsin. Düşüşte o ana kadar kazandığın skor sayılır. İmza ve mağaza kararları açık.
 
 ## Sürüşü dene
 

@@ -57,3 +57,6 @@ Her görevde sohbet değiştirmeye gerek yok. Tasarım görüşü için ilgili k
 | 28.12.2026 | FIX-01–08 ve OR-089 | Unity EditMode ve Android emülatörü | [242/242, Kariyer 01 dönüşü ve sonuç bilgisi, Keşif 392 m](Docs/Fixes/Report.md) | OR-084 |
 | 28.12.2026 | OR-102–OR-105 ve OR-111 | Unity EditMode ve Android emülatörü | [Birleştirme sonrası 273/273](Docs/Social/Report.md), [ses katmanlarında hata yok](Docs/Audio/Report.md). OR-104 sahip kararları açık | OR-084 |
 | 28.12.2026 | FIX-09–16 ve QA-2 | Unity EditMode ve Android emülatörü | [286/286, 0.12.0 (14), seri göstergesi, yükleme ekranı, ters 360 ve 540](Docs/Fixes/Report.md) | OR-084 |
+| 28.12.2026 | OR-100, OR-101, OR-112 | Unity EditMode ve Android 17 emülatörü | [436/436, eski hedefler, günlük seri, Gümüş kupa ve tek ödeme](Docs/Challenges/Report.md) · [Yarım tur ve balina görüşü](Docs/Fixes/Report.md) | OR-084 |
+| 28.12.2026 | OR-109, OR-110 hazırlığı | Unity EditMode, APK manifesti, emülatör | [Kaynaklar ve yerel günlük bağlandı, kontrol listesi hazır](Docs/Release/Report2.md) | Sahip kararı ve internet izni denetimi |
+| 28.12.2026 | OR-113 | Python ve Android 17 emülatörü | [9/9 test, w03 APK ile 11/11 adım, dört yeni tur raporu, sıfır çökme ve istisna](Docs/Release/Report2.md) | OR-084 |

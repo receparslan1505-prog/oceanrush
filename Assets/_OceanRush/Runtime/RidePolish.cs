@@ -259,6 +259,29 @@ namespace OceanRush
             if(kind==0)return;
             if(kind>=encounter || t>=encounterUntil){encounter=kind;encounterUntil=t+1.5f;}
         }
+        // Sample the same water surface and reef volumes as the ride, after this frame's camera move.
+        internal static bool WhaleInSight(Vector3 eye,Vector3 target,SurfMotion m)
+        {
+            if(m.Profile.Traverse)
+            {
+                var start=new Vector2(eye.x*m.Profile.Side,eye.z);
+                var end=new Vector2(target.x*m.Profile.Side,target.z);
+                foreach(var rock in Reef.Layout)
+                {
+                    float z=rock.At(m.Distance);
+                    if(rock.Roof && Mathf.Max(eye.y,target.y)<9)continue;
+                    if(!rock.Roof && rock.X==0 && !m.SplitIslandAt(z))continue;
+                    if(rock.Clearance(start,end,z)<=0)return false;
+                }
+            }
+            int steps=Mathf.CeilToInt(Vector3.Distance(eye,target)*2);
+            for(int i=1;i<=steps;i++)
+            {
+                var p=Vector3.Lerp(eye,target,(float)i/steps);
+                if(p.y<=Swell.Surface(p.x,p.z,(float)m.Time,m.Profile)+.12f)return false;
+            }
+            return true;
+        }
         void CueStep()
         {
             if(!nearCue)return;
@@ -283,6 +306,12 @@ namespace OceanRush
             }
             else if(nearPlate.rectTransform.localScale.x!=1)nearPlate.rectTransform.localScale=Vector3.one;
             int meet=live && motion.Time<encounterUntil?encounter:0;
+            var whale=creatures[2];
+            if(live && whale.gameObject.activeSelf && OnScreen(whale.position) && WhaleInSight(view.transform.position,whale.position,motion))
+            {
+                meet=2;
+                Discover(2);
+            }
             int meetKey=meet+(profile.english?10:0);
             if(meetKey!=meetShown)
             {

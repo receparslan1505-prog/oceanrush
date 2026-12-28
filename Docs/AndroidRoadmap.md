@@ -138,8 +138,8 @@ Her aşamada oyun içi kayıt, test sonucu ve Android deneme APK'sı hazırla. S
 - [ ] **OR-097** Storm Break rotalarını oluştur
 - [ ] **OR-098** Midnight Abyss rotalarını oluştur
 - [ ] **OR-099** Onaylanan tasarımla toplam 100 bölüme genişlet
-- [ ] **OR-100** Günlük ve haftalık mücadeleleri dengele
-- [ ] **OR-101** Şampiyona modunu prototiple
+- [x] **OR-100** Günlük ve haftalık mücadeleleri dengele · [Hedefler ve eski kayıt denemesi](Challenges/Report.md)
+- [x] **OR-101** Şampiyona modunu prototiple · [Gümüş kupa, dört etap ve final ödemesi](Challenges/Report.md)
 - [x] **OR-102** Hayalet yarış ve ortak rota fizibilitesini güncelle · [Sosyal raporu](Social/Report.md)
 - [x] **OR-103** Başarım ve sıralama için çevrimdışı alternatif tasarla · [Sosyal raporu](Social/Report.md)
 - [x] **OR-104** Bulut kayıt çakışması ve hesap kararlarını değerlendir · [Değerlendirme tamam, sahip kararları açık](Social/Report.md)
@@ -147,11 +147,11 @@ Her aşamada oyun içi kayıt, test sonucu ve Android deneme APK'sı hazırla. S
 - [ ] **OR-106** Kalite seçimini cihaz ölçümlerine göre ayarla
 - [ ] **OR-107** S22'de 30 ve 60 FPS için iki ayrı 30 dakika ölç
 - [ ] **OR-108** Çevrimdışı açılış, kilit, süreç ölümü ve kayıt yükseltmesini doğrula
-- [ ] **OR-109** Lisans, gizlilik, hata raporlama ve mağaza kararlarını kapat
-- [ ] **OR-110** Android AAB ve kapalı test kontrol listesini hazırla, yüklemeyi ayrı onaya bırak
+- [ ] **OR-109** Lisans, gizlilik, hata raporlama ve mağaza kararlarını kapat · [Hazırlık tamam, sahip kararları ve manifest denetimi açık](Release/Report2.md)
+- [ ] **OR-110** Android AAB ve kapalı test kontrol listesini hazırla, yüklemeyi ayrı onaya bırak · [Liste ve üretici hazır, imza ve test onayı bekleniyor](Release/Checklist.md)
 
 ## 11. Sonraki adımlar
 
 - [x] **OR-111** Ses ve müzik katmanlarını oyuna uygula · [Ses raporu](Audio/Report.md) · [Emülatör denetimi](Fixes/Report.md)
-- [ ] **OR-112** Günlük seri ve ödül takibini oynanabilir yap
-- [ ] **OR-113** Android emülatör regresyon turunu otomatikleştir
+- [x] **OR-112** Günlük seri ve ödül takibini oynanabilir yap · [İlk gün ve tek ödeme](Challenges/Report.md)
+- [x] **OR-113** Android emülatör regresyon turunu otomatikleştir · [11 adım, dört mod ve güncel raporlar](Release/Report2.md)

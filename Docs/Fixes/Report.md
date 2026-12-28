@@ -179,3 +179,13 @@ Android 17, emulator-5554, 2400×1080. Kareler, tur kayıtları ve logcat çıkt
 - Keşif geçidinde `Balina göründü` etiketi, balina dalga veya kaya arkasında kalırken de görünebiliyor (`final-pass5.png`, `final-pass6.png`). Kadraj kontrolü engelleri hesaba katmıyor.
 - Kapsam dışı: `GoHome` tur ortasında `selected` değerini -1 yaptığı için yarıda bırakılan turun raporu `Course -1` yazıyor.
 - Ses kulakla dinlenmedi. Fiziksel S22 ölçümü yapılmadı ve emülatör süreleri telefona genellenemez.
+
+## w03 · Tur raporu ve balina etiketi
+
+KOY ile çıkışta `FinishSample()` artık `selected` ve geçici dünya silinmeden önce çağrılır. Önceki sürümde yarım kalan tur hangi moddan gelirse gelsin `Course -1` yazıyordu. Sonsuz modun kodu hâlâ -1. `Logs/emu/w03/hardware/` altındaki dört tur raporunda Sonsuz -1, Yarış -2, Serbest -3, Keşif -4 olarak doğrulandı.
+
+Balina etiketi güncel kameradan balinanın merkezine görüş açıkken gösterilir. Su yüzeyi yarım metre aralıklarla örneklenir, resiflerin çarpışma hacimleri de sınanır. Etiket önceki 1,5 saniyelik bekleme süresini kullanmaz. Keşif kaydı görüşle birlikte açılır. `WhaleSightLineRejectsWaterAndReef` su ve kaya engellerini sınar. `Logs/emu/w03/sight0.png` içinde 189 m'de etiket yok. `sight1–3.png` içinde 197, 207 ve 220 m'de balina ve etiket beraber görünür. `sight4–6.png` içinde 231–241 m'de dalış sırasında etiket kalkar. Merkez suya girdiğinde kuyruk hâlâ görünebilir.
+
+Keşif geçidindeki önceki sorun da yeniden denendi. `pass5.png` ile `pass9.png` arasında 196–236 m'de kaya ve dalga arkasındaki balina için etiket görünmedi. `pass-home.png` KOY dönüşünü doğruluyor.
+
+Kariyer 01 yarıda bırakıldı. `Logs/emu/w03/career1.png` ekranında Dümen bölümü açıkken KOY'a basıldı ve `career1-bay-last-run.txt` içine `Course 0 / seed 0` yazıldı. Kalan gözlem, bazı dalgalarda standart sonuç kamerasının tahtayı dalganın arkasında bırakması (`Logs/emu/w03/result1.png`). Sıralama ve dokunma alanları açık kaldı. Lobi kamerası değiştirilmedi. Emülatör süreleri S22 ölçümü yerine kullanılamaz.

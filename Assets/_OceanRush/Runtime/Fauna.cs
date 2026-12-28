@@ -12,16 +12,45 @@ namespace OceanRush
         Transform shark,ray,orca;
         int credit;
         string[] sources;
+        internal static string[] CreditEntries(string text)
+        {
+            const string kai="Kai • Man T Pose Model - Meshy\nhttps://www.meshy.ai/\nCC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)";
+            return (text.Replace("\r\n","\n").Replace('\r','\n').Trim()+"\n\n"+kai)
+                .Split(new[]{"\n\n"},System.StringSplitOptions.RemoveEmptyEntries);
+        }
         void Credits()
         {
-            sources??=Resources.Load<TextAsset>("ReefCredits").text.Trim().Split(new[]{"\n\n"},System.StringSplitOptions.None);
+            sources??=CreditEntries(Resources.Load<TextAsset>("ReefCredits").text);
+            bool kai=credit==sources.Length-1;
             title.text=L("Model sahipleri","Model credits")+"  "+(credit+1)+"/"+sources.Length;
-            caption.text=L("Geometri, doku ve hareket düzenlendi","Geometry, textures and motion adapted");
+            caption.text=kai?L("Gövde sadeleştirildi, UV, iskelet ve animasyon eklendi","Body simplified, UV mapped, rigged and animated"):
+                L("Geometri, doku ve hareket düzenlendi","Geometry, textures and motion adapted");
             string[] info=sources[credit].Split('\n');
             for(int i=0;i<3;i++)Button(info[i],.045f,.49f-i*.13f,.91f,.114f,null);
-            Cell(4,L("Sonraki","Next"),()=>{credit=(credit+1)%sources.Length;RefreshPanel();});
-            Cell(5,L("Geri","Back"),()=>Menu(Page.Wildlife));
-            footer.text="Sketchfab  •  CC BY 4.0";
+            Button("‹",.045f,.092f,.12f,.12f,()=>{credit=(credit+sources.Length-1)%sources.Length;RefreshPanel();});
+            Button("›",.18f,.092f,.12f,.12f,()=>{credit=(credit+1)%sources.Length;RefreshPanel();});
+            Button(L("Unity bildirimleri","Unity notices"),.315f,.092f,.39f,.12f,()=>{noticePage=0;Menu(Page.Notices);});
+            Button(L("Geri","Back"),.72f,.092f,.235f,.12f,()=>Menu(Page.Wildlife));
+            footer.text=(kai?"Meshy":"Sketchfab")+"  •  CC BY 4.0";
+        }
+
+        int noticePage;
+        void PackageNotices()
+        {
+            const int linesPerPage=10;
+            string[] lines=Resources.Load<TextAsset>("UnityNotices").text.Replace("\r","").Trim().Split('\n');
+            int pages=(lines.Length+linesPerPage-1)/linesPerPage;
+            int first=noticePage*linesPerPage;
+            title.text=L("Unity bildirimleri","Unity notices")+$"   {noticePage+1}/{pages}";
+            caption.text="Cinemachine 6.7.0   •   Universal Render Pipeline 17.7.0";
+            Button(string.Join("\n",lines,first,Mathf.Min(linesPerPage,lines.Length-first)),.045f,.225f,.91f,.42f,null);
+            var body=buttons[used-1].label;
+            body.rectTransform.anchorMin=new Vector2(.025f,.025f);
+            body.rectTransform.anchorMax=new Vector2(.975f,.975f);
+            Button("‹",.045f,.092f,.215f,.12f,()=>{noticePage=(noticePage+pages-1)%pages;RefreshPanel();});
+            Button("›",.275f,.092f,.215f,.12f,()=>{noticePage=(noticePage+1)%pages;RefreshPanel();});
+            Button(L("Geri","Back"),.509f,.092f,.446f,.12f,()=>Menu(Page.Credits));
+            footer.text=L("Üçüncü taraf yazılımları","Third-party software");
         }
 
         Mesh ReadAnimal(int species)
@@ -177,8 +206,14 @@ namespace OceanRush
         void Discover(int i)
         {
             if(!Exploring || (profile.discoveries&(1<<i))!=0)return;
-            profile.discoveries|=1<<i;discovery=L("Keşif • ","Found • ")+Animal(i);
-            discoveryUntil=(float)motion.Time+2;Persist();
+            profile.discoveries|=1<<i;
+            // The whale has its own live cue. Do not leave a timed duplicate after it dives.
+            if(i!=2)
+            {
+                discovery=L("Keşif • ","Found • ")+Animal(i);
+                discoveryUntil=(float)motion.Time+2;
+            }
+            Persist();
         }
 
         public const int DolphinComboFirst=3;
@@ -264,8 +299,7 @@ namespace OceanRush
                 var p=new Vector3(u,Water(u,v)-2.25f+4.1f*Mathf.Sin(f*Mathf.PI),v);
                 bool shown=Show(i==0?creatures[2]:orca,MeetOpen(z,i),p,Quaternion.Euler(-36*Mathf.Cos(f*Mathf.PI),14,0),
                     i==0?4.9f:2.8f);
-                if(shown && i==0 && f>.25f)Discover(2);
-                if(shown && f>.2f && f<.85f && OnScreen(p))seen=i==0?2:3;
+                if(shown && i==1 && f>.2f && f<.85f && OnScreen(p))seen=3;
                 if(i==0 && shown)SpoutStep(f,t);
             }
             NoteEncounter(seen,t);

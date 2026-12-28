@@ -1,6 +1,47 @@
 # Mücadele, şampiyona ve günlük seri · OR-100, OR-101, OR-112 · 28 Aralık 2026
 
-Bu rapor `receparslan1505-prog/oceanrush-audio-social` dalında hazırlandı. Yol haritası ve pano dosyalarına dokunulmadı. Arayüz bağlantısı yapılmadı.
+## Ana dal bağlantısı · w03
+
+`59b2a3c` ile ana dala birleştirildi. İlk derlemede önizleme testi eski `BayRoute.Turned/Clean/Flips` alanlarına yazıyordu. Bu sayaçları ana dalda `SurfMotion` ve `Landing` tutuyor. Önizleme, aynı üç hedefi gerçek sayaçlarla sınamaya devam ediyor. Çalışma kopyasındaki CRLF satır sonları da düzeltildikten sonra 10:32:45 UTC'de 432/432 EditMode testi geçti.
+
+- **OR-100** açılışta ek hedeflerle etkinleşir. `BankRun` başarılı ödeme sonrası ve aynı kayıt öncesinde mesafeyi ve `motion.Landing.Clean` değerini bir kez işler. Görevler ekranı her hedefin adını, ilerlemesini, ödülünü ve alınabilirliğini aynı `ChallengeStatus` kaydından okur.
+- **OR-112** en az bir metre gidilen kayıtlı sürüşleri sayar. Keşif de bir sürüş olduğu için dahildir. Ödülsüz Serbest hariçtir. Görevler sayfası seri, rekor, sıradaki ödül, yedi günlük şerit, af hakkı ve varsa saat uyarısını gösterir. Bekleyen ödül tek dokunuşla cüzdana geçer.
+- **OR-101** Görevler → Şampiyona yoluyla açılır. Ana menü sekiz düğmede kaldı. Dört etapta tohum, stil, dünya, hat ve süre `SharedRoute` değerleridir. Kupa boyunca ilk seçilen sörfçü korunur. Görüntü, ses ve sürüş geçici etap dünyasını kullanır. Profildeki dünya ve sörfçü değişmez.
+- KOY ile çıkışta oyuncu aynı etabı tekrar deneyebilir. Düşüş ve süre bitiminde skor sıralamaya girer. Sonuçta dört bilgisayar rakibi, genel sıralama ve etap puanı görünür. Final ödülü önce profille, ardından kupa dosyasıyla saklanır. Kayıtlı ödül kimliği eski bir kupa dosyasıyla yeniden ödemeyi engeller.
+
+### Doğrulama
+
+Unity 6000.7.1f1, Android hedefi. İlk bağlantıda 10:36:37 UTC'de 435/435 geçti. İngilizce tekil gün düzeltmesi sonrası `Logs/OceanRush-EditMode.xml` bitişi 28.12.2026 10:51:37 UTC, dosya zamanı 10:51:38 UTC. **436/436 geçti**, atlama ve hata yok. `ReplayParadiseBay070` ve 100 aday rotanın sürüş testleri dahil. Yeni testler `CompetitionTests.cs` içinde.
+
+- `BankRunCreditsExtrasAndStreakOnceAndResumesCup` geçici dosyalarda mesafe ve temiz iniş hedeflerini, tek günlük ödeme hakkını, yinelenen kayıtları, yarım etap tekrarını, geçici dünyayı ve dört etap sonunda tek ödemeyi denetler.
+- `CreditsAcceptMixedLineEndingsAndIncludeKai` üç satır sonu biçimini, on bir kaydı, Kai bağlantılarını ve paket bildirimlerini denetler.
+- `WhaleSightLineRejectsWaterAndReef` açık görüş ile suya veya kayaya takılan görüşü karşılaştırır.
+- `EnglishStreakUsesSingularForOneDay` 0, 1 ve 2 günlük İngilizce seri metinlerini sınar.
+
+İlk derleme `Builds/OceanRush-w03-first-pass.apk` adıyla saklandı. Android 17 / emulator-5554 / 2400×1080 üzerinde eski kayıt korunarak denendi. Kanıtlar `Logs/emu/w03/` altında. İlk Görevler görüntüsünde (`hardware/03-quests.png`) mevcut günlük yıldız 5/5 ve haftalık numara 16/20 korundu. Sürüşlerden sonra seri 1 gün, bekleyen 10 ve sıradaki 15 altındı. `quests.png`, `claimed.png` ve `daily.png` sırasıyla 604, 614 ve 654 altını gösterir. İkinci seri dokunuşu ek ödeme yapmadı. Son 40 altın günlük yıldız görevinden geldi.
+
+### Emülatörde Gümüş kupa
+
+İlk etaptan KOY ile çıkıp aynı 235 tohumuyla yeniden başlandı (`cup0.png`, `cup-exit.png`, `reopen.png`, `exit-championship.json`). İlk etabın ardından ana menüden tekrar girildiğinde sıralama ve ikinci etap korundu (`resume.png`). Etap raporlarının tohumları kupa dosyasındaki dört rota koduyla eşleşti.
+
+| Etap | Tohum | Bitiş | Skor | Etap puanı | Görüntü |
+|---|---:|---|---:|---:|---|
+| 1 | 235 | 60 sn | 230 | 1 | `result1.png` |
+| 2 | 305 | 60 sn | 753 | 1 | `result2.png` |
+| 3 | 957 | 81° inişle düşüş | 2.697 | 7 | `result3.png` |
+| 4 | 540 | 60 sn | 240 | 1 | `result4.png` |
+
+Finalde Maya 3.920 skorla 10 puan topladı. Eşit puanlı Nora daha yüksek toplam skorla dördüncü oldu. Maya'nın beşincilik ödülü 22 altındı. Bakiye 713'ten 752'ye çıktı (17 sürüş + 22 kupa). `result4-championship.json` içindeki `paid=true` ile profilin `championshipPaid` kimliği doğrulandı. Haftalık numara hedefi 20/20 oldu. İki dokunuşta yalnızca bir kez 150 altın ödendi ve bakiye 902'ye çıktı (`weekly.png`, `weekly-claimed.png`).
+
+### Son APK ve kayıt devamlılığı
+
+İlk derlemenin İngilizce ekranında `1 days` yazıyordu (`quests-en.png`). İkinci derleme `Builds/OceanRush-w03.apk` üzerine kuruldu. `verified/03-quests.png` 902 altını, alınmış günlük ve haftalık ödülleri, bir günlük seriyi gösterdi. Sonraki regresyon sürüşlerinden sonra bakiye 910 oldu. `final-en.png` üzerinde `1 day` doğrulandı. Üç ödül düğmesine yeniden dokunulduğunda bakiye 910'da kaldı. Kupa kimliği ve ödeme önceki kayıttan yüklendi. Yeni kupaya farklı kimlikle girildi. İlk etap KOY ile bırakıldığında yeniden oynanabilir kaldı (`final-cup.png`, `final-stage.png`). Türkçeye dönüldü, dünya, solak düzen, ses ve hassasiyet korundu (`final-tr.png`, `final-home.png`). İki etkileşimli turda da logcat taraması çökme veya istisna bulmadı.
+
+Emülatör profilinde yalnız Paradise Bay açıktı. Farklı dünya seçimi ve birden fazla UTC günü EditMode içinde denendi. Oyuncuyla zorluk ve ekonomi değerlendirmesi ayrıca yapılmalı. OR-090, OR-092 ve OR-095–099 oyun akışına bağlanmadı.
+
+## Paralel dalın model raporu
+
+Aşağıdaki model notları ve bağlantı planı birleştirme öncesindeki durumu anlatır.
 
 ## Özet
 

@@ -11,6 +11,7 @@ namespace OceanRush
         bool automated;
         public BayRoute route {get; private set;}
         BayStore store;
+        LocalErrorLog errorLog;
         BaySave profile;
         BayLevel[] levels;
         BayLevel level;
@@ -32,8 +33,17 @@ namespace OceanRush
 #endif
             automated=testingLegacy;
             levels=BayCatalog.Read();
-            store=new BayStore(Path.Combine(Application.persistentDataPath,"oceanrush.json"));
+            string profilePath=Path.Combine(Application.persistentDataPath,"oceanrush.json");
+            store=new BayStore(profilePath);
+            if(!automated && !File.Exists(profilePath) && !File.Exists(profilePath+".tmp") && !File.Exists(profilePath+".bak"))
+            {
+                try { ChampionshipStore.Default().Clear(); }
+                catch(System.Exception ex) when(ex is IOException || ex is System.UnauthorizedAccessException)
+                { Debug.LogWarning("Ocean Rush championship reset failed: "+ex.Message); }
+            }
             profile=testingLegacy?BaySave.Fresh():store.Load();
+            profile.EnableChallenges(System.DateTime.UtcNow,extras:true);
+            Persist();
             route=new BayRoute { Width=1.8f,Seed=seed };
             BuildAudio(); BuildBay(); BuildExplore();
             BuildPanel(safe);
@@ -47,23 +57,26 @@ namespace OceanRush
             lobby=!testingLegacy;
             RefreshPanel();
         }
-        void Persist()
+        bool Persist()
         {
-            if(automated) return;
-            try { store.Save(profile); }
-            catch(IOException ex) { Debug.LogWarning("Ocean Rush save failed: "+ex.Message); }
+            if(automated) return false;
+            try { store.Save(profile); return true; }
+            catch(System.Exception ex) when(ex is IOException || ex is System.UnauthorizedAccessException)
+            { Debug.LogWarning("Ocean Rush save failed: "+ex.Message); return false; }
         }
-        public void PlayCourse(int index)
+        public void PlayCourse(int index)=>PlayCourse(index,null);
+        void PlayCourse(int index,SharedRoute? stage)
         {
             if(index>=0 && !profile.CanPlay(index)) return;
+            cupRoute=stage;
             mode=index>=0?SessionMode.Career:index==-2?SessionMode.Sprint:index==-3?SessionMode.Practice:index==-4?SessionMode.Explore:SessionMode.Endless;
             if(index>=0) profile.world=index/20;
             notice="";
             testingLegacy=false;
             selected=index;
             level=index<0?null:levels[index];
-            waveStyle=Exploring || mode==SessionMode.Practice?breakStyle:level?.style??(WaveStyle)profile.world;
-            seed=Exploring?137:level?.seed??Random.Range(0,997);
+            waveStyle=stage?.Style??(Exploring || mode==SessionMode.Practice?breakStyle:level?.style??(WaveStyle)profile.world);
+            seed=stage?.Seed??(Exploring?137:level?.seed??Random.Range(0,997));
             launchMode=LaunchMode.Natural;
             lobby=false;
             Restart();
@@ -73,10 +86,10 @@ namespace OceanRush
             FinishSample();
             runId=profile.paidRun+1;deltaXp=deltaCoins=0;
             finished=primary=false; earned=0; nextHud=recordUntil=0;
-            route=new BayRoute{Width=level?.width??1.8f,Seed=seed,World=profile.world};
-            var line=!lobby && (mode==SessionMode.Practice || Exploring)?rideLine:RideLine.Classic;
+            route=new BayRoute{Width=level?.width??1.8f,Seed=seed,World=RideWorld};
+            var line=cupRoute?.Line??(!lobby && (mode==SessionMode.Practice || Exploring)?rideLine:RideLine.Classic);
             route.Line=line;
-            motion.Profile=new BreakProfile(waveStyle,seed,mode==SessionMode.Endless && !testingLegacy,profile.world,line);
+            motion.Profile=new BreakProfile(waveStyle,seed,mode==SessionMode.Endless && !testingLegacy,RideWorld,line);
             if(motion.Profile.Traverse)launchMode=LaunchMode.Release;
             if(!lobby)ApplyCollection();
             ResetExplore();
@@ -90,9 +103,8 @@ namespace OceanRush
             JetStep();
             ExploreStep();
             MoveBay(dt);
-            CueStep();
             SoundStep(!wasFlying && motion.Flying,landed,collect);
-            if(l.Fallen || (level!=null && motion.Time>=level.seconds && !motion.Flying) || ((mode==SessionMode.Sprint || Exploring) && motion.Time>=60))
+            if(l.Fallen || (level!=null && motion.Time>=level.seconds && !motion.Flying) || ((mode==SessionMode.Sprint || Exploring) && motion.Time>=TimedSeconds))
             {
                 FinishSample();
                 if(!l.Fallen && level!=null)
@@ -102,9 +114,9 @@ namespace OceanRush
                         if(route.Count(g.kind,motion)>=g.count) earned++;
                     primary=route.Count(level.goals[0].kind,motion)>=level.goals[0].count;
                 }
-                if(!l.Fallen && (mode==SessionMode.Sprint || Exploring)) finished=true;
+                if(cupRoute.HasValue || !l.Fallen && (mode==SessionMode.Sprint || Exploring)) finished=true;
                 if(primary) SaveTrace();
-                if(finished) page=Page.Result;
+                if(finished) page=cupRoute.HasValue?Page.Cup:Page.Result;
                 BankRun();
                 RefreshPanel();
             }
@@ -118,7 +130,7 @@ namespace OceanRush
                 nextHud=(float)motion.Time+.12f;
                 metrics.text=$"{(int)motion.Distance} m    /    {route.Stars} {L("YILDIZ","STARS")}    /    ×{l.Combo}";
                 if(level!=null) hint.text=$"{Mathf.Max(0,level.seconds-(int)motion.Time)} s    {Coach()}\n{Goals()}";
-                else if(mode==SessionMode.Sprint) hint.text=$"{Mathf.Max(0,60-(int)motion.Time)} s   •   {Points}";
+                else if(mode==SessionMode.Sprint) hint.text=$"{Mathf.Max(0,TimedSeconds-(int)motion.Time)} s   •   {Points}";
                 else hint.text=motion.Time<8?(profile.leftHand?L("Sağ • yön     Sol • hız","Right • steer     Left • boost"):L("Sol • yön     Sağ • hız","Left • steer     Right • boost")):WorldName;
                 if(Exploring) hint.text=ExploreHint();
                 if(motion.Profile.Traverse && !l.Fallen && motion.Time<7 && !motion.Barrels)
@@ -160,19 +172,31 @@ namespace OceanRush
         void BankRun()
         {
             if(mode==SessionMode.Practice || lobby || testingLegacy) return;
+            var now=System.DateTime.UtcNow;
             if(Exploring)
             {
                 int best=profile.exploreBest,distance=profile.exploreDistance;
                 profile.exploreBest=Mathf.Max(best,Points);
                 profile.exploreDistance=Mathf.Max(distance,(int)motion.Distance);
-                if(best!=profile.exploreBest || distance!=profile.exploreDistance)Persist();
+                bool rode=motion.Distance>=1;
+                if(rode)DailyStreak.CheckIn(profile,now);
+                if(best!=profile.exploreBest || distance!=profile.exploreDistance || rode)Persist();
                 return;
             }
             int gold=profile.coins,xp=profile.xp;
-            if(profile.Settle(runId,finished?selected:-1,earned,primary,Points,route.Stars,motion.Landing.Tricks,motion.Landing.BestCombo,System.DateTime.UtcNow))
+            if(profile.Settle(runId,finished?selected:-1,earned,primary,Points,route.Stars,motion.Landing.Tricks,motion.Landing.BestCombo,now))
             {
+                profile.TrackChallengeExtras(runId,(int)motion.Distance,motion.Landing.Clean);
+                if(motion.Distance>=1)DailyStreak.CheckIn(profile,now);
+                bool submitted=cupRoute.HasValue && finished && cup.Submit(cup.Current,Points);
+                if(submitted && cup.Finished)cup.ClaimPrize(profile);
                 deltaCoins=profile.coins-gold;deltaXp=profile.xp-xp;
-                Persist();
+                bool saved=Persist();
+                if(submitted)
+                {
+                    if(saved)SaveCup();
+                    else notice=L("Profil kaydedilemedi","Could not save profile");
+                }
             }
         }
         string NameOf(string kind)=>profile.english?kind:kind switch{

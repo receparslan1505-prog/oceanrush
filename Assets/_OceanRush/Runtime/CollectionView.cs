@@ -10,7 +10,7 @@ namespace OceanRush
         int tintedWorld=-1;
         void ApplyCollection()
         {
-            int rider=profile.rider,b=profile.board,w=profile.world;
+            int rider=cupRoute.HasValue?cup.State.rider:profile.rider,b=profile.board,w=RideWorld;
             if(lobby && page==Page.Shop)
             {
                 if(shelf==Category.Rider) rider=item;

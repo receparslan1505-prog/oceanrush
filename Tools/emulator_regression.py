@@ -28,6 +28,7 @@ PACKAGE = 'com.oceanrush.prototype'
 WIDTH, HEIGHT = 2400, 1080
 LAST_RUN = f'/sdcard/Android/data/{PACKAGE}/files/bay-last-run.txt'
 LOCK_NAME = 'oceanrush-emulator.lock'
+MODE_COURSES = {'endless': -1, 'sprint': -2, 'practice': -3, 'explore': -4}
 
 NUM = r'(-?\d*\.?\d+)f?'
 RECT = rf'{NUM}\s*,\s*{NUM}\s*,\s*{NUM}\s*,\s*{NUM}'
@@ -180,7 +181,8 @@ class Adb:
         cmd = [self.exe] + (['-s', self.serial] if device and self.serial else []) + [str(a) for a in args]
         self.log.append(' '.join(['adb'] + cmd[1:]))
         r = subprocess.run(cmd, capture_output=True, timeout=timeout)
-        out = r.stdout if binary else r.stdout.decode('utf-8', 'replace')
+        # Windows adb emits CRLF already. Avoid a second CR when Path.write_text writes the report.
+        out = r.stdout if binary else r.stdout.decode('utf-8', 'replace').replace('\r\n', '\n')
         if check and r.returncode != 0:
             raise Failure(f'{self.log[-1]} failed: {r.stderr.decode("utf-8", "replace").strip() or out}')
         return out if r.returncode == 0 else (b'' if binary else '')
@@ -216,6 +218,24 @@ def png_size(data):
     if len(data) < 24 or data[:8] != b'\x89PNG\r\n\x1a\n':
         raise Failure('Screenshot is not a PNG')
     return struct.unpack('>II', data[16:24])
+
+
+def lobby_visible(frame, layout):
+    """Check button fills away from text on the emulator's raw RGBA screencap."""
+    w, h = layout.width, layout.height
+    if len(frame) < 12 or struct.unpack_from('<II', frame) != (w, h):
+        return False
+    header = len(frame) - w * h * 4
+    if header not in (12, 16) or struct.unpack_from('<I', frame, 8)[0] not in (1, 2):
+        raise Failure('Expected an RGBA or RGBX emulator screenshot')
+    for slot in (0, 1, 2, 5):
+        x, y, width, height = layout.lobby[slot]
+        px, py = layout.on_card((x + .15 * width, y + .25 * height, 0, 0))
+        rgb = struct.unpack_from('BBB', frame, header + (py * w + px) * 4)
+        expected = (235, 73, 30) if slot == 0 else (10, 79, 99)
+        if any(abs(a - b) > 18 for a, b in zip(rgb, expected)):
+            return False
+    return True
 
 
 def scan_logcat(text, pid=None):
@@ -271,8 +291,15 @@ class Tour:
         self.steps.append({'step': name, 'screenshot': file})
 
     def connect(self, allow_device=False):
-        listing = self.adb.run('devices', device=False)
-        ready = [l.split()[0] for l in listing.splitlines()[1:] if l.strip().endswith('device') and len(l.split()) == 2]
+        # Unity can restart the adb server as the build exits. Give the requested emulator time to reconnect.
+        deadline = time.monotonic() + 15
+        while True:
+            listing = self.adb.run('devices', device=False)
+            ready = [parts[0] for line in listing.splitlines() if len(parts := line.split()) == 2 and parts[1] == 'device']
+            found = self.adb.serial in ready if self.adb.serial else any(d.startswith('emulator-') for d in ready)
+            if found or self.dry or time.monotonic() >= deadline:
+                break
+            self.pause(1)
         if self.adb.serial:
             if self.adb.serial not in ready:
                 raise Failure(f'Device {self.adb.serial} is not ready')
@@ -302,13 +329,31 @@ class Tour:
         self.adb.run('shell', 'am', 'start', '-W', '-n', activity)
         self.pause(self.launch_wait)
         self.pid = self.alive()
+        self.wait_lobby(True, 35)
+
+    def wait_lobby(self, expected, timeout=6):
+        if self.dry:
+            return
+        deadline = time.monotonic() + timeout
+        while True:
+            self.alive()
+            frame = self.adb.run('exec-out', 'screencap', binary=True)
+            if lobby_visible(frame, self.layout) == expected:
+                return
+            if time.monotonic() >= deadline:
+                self.shot('unexpected-screen')
+                raise Failure('Main menu did not appear' if expected else 'Tap did not leave main menu')
+            self.pause(.5)
 
     def page(self, name, back):
         self.tap(name)
+        self.wait_lobby(False)
         self.shot(name)
         self.tap(back)
+        self.wait_lobby(True)
 
     def play(self, name):
+        previous = self.last_run() if not self.dry else ''
         self.tap(name)
         if name == 'explore':
             self.shot('explore-menu')
@@ -319,6 +364,16 @@ class Tour:
         self.pause(self.ride)
         self.shot(name)
         self.tap('quit')
+        if not self.dry:
+            self.wait_lobby(True)
+            report = self.last_run()
+            if not report or report == previous:
+                raise Failure(f'{name}: bay-last-run.txt was not refreshed')
+            (self.out / f'{name}-run.txt').write_text(report, encoding='utf-8')
+            course = re.search(r'^Course (-?\d+)\s*/', report, re.MULTILINE)
+            if not course or int(course[1]) != MODE_COURSES[name]:
+                raise Failure(f'{name}: expected Course {MODE_COURSES[name]}, got {course[1] if course else "unknown"}')
+            self.steps[-1]['course'] = int(course[1])
 
     def run(self):
         self.shot('main-menu')
@@ -326,7 +381,7 @@ class Tour:
         self.page('quests', 'quests_home')
         self.page('settings', 'settings_home')
         self.page('shop', 'shop_close')
-        for mode in ('endless', 'sprint', 'practice', 'explore'):
+        for mode in MODE_COURSES:
             self.play(mode)
         self.shot('main-menu-end')
 
@@ -387,7 +442,7 @@ def main(argv=None):
         ap.error('--insets needs four non-negative integers')
 
     stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
-    out = Path(a.out) if a.out else ROOT / 'Logs/emulator-regression' / (stamp + ('-dry' if a.dry_run else ''))
+    out = Path(a.out) if a.out else ROOT / 'Logs/emu/regression' / (stamp + ('-dry' if a.dry_run else ''))
     out.mkdir(parents=True, exist_ok=True)
 
     report = {'status': 'failed', 'dry_run': a.dry_run, 'apk': a.apk or '<apk>', 'package': PACKAGE,

@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -11,6 +12,23 @@ import emulator_regression as er
 
 
 class EmulatorRegressionTests(unittest.TestCase):
+    def test_reconnect_after_build(self):
+        adb = er.DryAdb()
+        tour = er.Tour(adb, er.Layout(), '.')
+        with patch.object(tour, 'pause') as pause, patch.object(adb, 'run', side_effect=[
+            'List of devices attached\n', 'emulator-5554 offline\n', 'emulator-5554 device\n', 'Physical size: 1080x2400\n'
+        ]):
+            tour.connect()
+            self.assertEqual(pause.call_count, 2)
+
+    @patch('emulator_regression.subprocess.run')
+    def test_windows_adb_normalizes_only_text(self, run):
+        run.return_value.returncode = 0
+        run.return_value.stdout = b'one\r\ntwo\n'
+        adb = er.Adb('adb')
+        self.assertEqual(adb.run('logcat'), 'one\ntwo\n')
+        self.assertEqual(adb.run('exec-out', 'screencap', binary=True), b'one\r\ntwo\n')
+
     def test_buttons_come_from_career_menu(self):
         p = er.Layout().points()
         # Career cell: card (.40,.035,.575,.93), cell (.045,.462,.446,.152)
@@ -65,6 +83,31 @@ class EmulatorRegressionTests(unittest.TestCase):
             self.assertTrue(any('install -r' in c for c in commands))
             self.assertTrue((Path(d) / 'bay-last-run.txt').exists())
             self.assertFalse((Path(d) / er.LOCK_NAME).exists())
+
+    def test_missed_mode_or_stale_report_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            tour = er.Tour(er.DryAdb(), er.Layout(), d, ride=0, settle=0)
+            tour.wait_lobby = lambda expected: None
+            for before, after in [('Course -2 / old', 'Course -2 / old'), ('old', 'Course -1 / fresh')]:
+                reports = iter([before, after])
+                tour.last_run = lambda: next(reports)
+                with self.assertRaises(er.Failure):
+                    tour.play('sprint')
+            reports = iter(['old', 'Paradise Bay\nCourse -2 / seed 18'])
+            tour.last_run = lambda: next(reports)
+            tour.play('sprint')
+            self.assertEqual(tour.steps[-1]['course'], -2)
+
+    def test_lobby_wait_distinguishes_boot_and_menu(self):
+        layout = er.Layout(width=240, height=108)
+        frame = bytearray(er.struct.pack('<IIII', 240, 108, 1, 0)) + bytearray(240 * 108 * 4)
+        self.assertFalse(er.lobby_visible(frame, layout))
+        for slot in (0, 1, 2, 5):
+            x, y, w, h = layout.lobby[slot]
+            px, py = layout.on_card((x + .15 * w, y + .25 * h, 0, 0))
+            color = (235, 73, 28) if slot == 0 else (13, 79, 99)
+            er.struct.pack_into('BBB', frame, 16 + (py * 240 + px) * 4, *color)
+        self.assertTrue(er.lobby_visible(frame, layout))
 
 
 if __name__ == '__main__':

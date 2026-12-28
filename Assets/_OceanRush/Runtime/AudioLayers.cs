@@ -490,7 +490,7 @@ namespace OceanRush
             forge.Start(LayerWorld(),true);
         }
 
-        int LayerWorld()=>AudioSynth.ThemeFor(profile.world,!lobby && Exploring,weather);
+        int LayerWorld()=>AudioSynth.ThemeFor(RideWorld,!lobby && Exploring,weather);
 
         AudioClip Upload(string label,float[] data)
         {

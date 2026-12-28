@@ -83,6 +83,8 @@ namespace OceanRush
 
         private void Start()
         {
+            errorLog=LocalErrorLog.Default();
+            errorLog.Attach();
             if(DeferBoot(Application.isEditor,Application.isBatchMode))ShowLoading();
             else BuildRide();
         }
@@ -134,7 +136,7 @@ namespace OceanRush
                 if(LobbySceneMoves(lobby)) LobbyIdle(Time.deltaTime);
                 else if(finished)
                 {
-                    if(FinishCameraActive(finished,lobby,level==null || primary,motion.Flying))
+                    if(!motion.Landing.Fallen && FinishCameraActive(finished,lobby,level==null || primary,motion.Flying))
                         rider.Victory=Mathf.MoveTowards(rider.Victory,1,Time.deltaTime*2.6f);
                     rider.Update(motion,0,Time.deltaTime);
                     FrameResult();
@@ -148,7 +150,7 @@ namespace OceanRush
                 return;
             }
             if(keys!=null && keys.vKey.wasPressedThisFrame) waterQuality=(waterQuality+1)%3;
-            if(keys!=null && keys.tabKey.wasPressedThisFrame)
+            if(!cupRoute.HasValue && keys!=null && keys.tabKey.wasPressedThisFrame)
             {
                 waveStyle=(WaveStyle)(((int)waveStyle+1)%3);
                 Restart();
@@ -324,7 +326,8 @@ namespace OceanRush
                 faceView=seconds==0?target:Mathf.MoveTowards(faceView,target,seconds*1.45f);
                 ApplyCamera(sideView);
             }
-            if(motion.Landing.Fallen)
+            CueStep();
+            if(motion.Landing.Fallen && !finished)
             {
                 input.Clear();
                 Body.SetParent(transform,true);
@@ -447,6 +450,7 @@ namespace OceanRush
 
         private void OnDestroy()
         {
+            errorLog?.Dispose();
             Shader.SetGlobalFloat("_Weather",0);
             Shader.SetGlobalFloat("_RushWorld",0);
             Shader.SetGlobalFloat("_LensWater",0);

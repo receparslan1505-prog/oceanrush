@@ -7,7 +7,7 @@ namespace OceanRush
 {
     public sealed partial class SurfRide
     {
-        enum Page { Bay, Career, Shop, Quests, Settings, Result, Explore, Wildlife, Credits }
+        enum Page { Bay, Career, Shop, Quests, Settings, Result, Explore, Wildlife, Credits, Cup, Notices }
         Page page;
         SessionMode mode;
         Category shelf;
@@ -21,7 +21,7 @@ namespace OceanRush
         static Color Teal=new Color(.04f,.31f,.39f);
         static Color Orange=new Color(.92f,.285f,.12f);
         string L(string tr,string en)=>profile.english?en:tr;
-        string WorldName=>Catalog.Names[2][profile.world];
+        string WorldName=>Catalog.Names[2][RideWorld];
 
         void BuildPanel(Transform safe)
         {
@@ -143,6 +143,7 @@ namespace OceanRush
                     break;
                 case Page.Shop: Shop(); break;
                 case Page.Credits: Credits(); break;
+                case Page.Notices: PackageNotices(); break;
                 case Page.Settings:
                     title.text=L("Ayarlar","Settings");
                     string On(bool yes)=>yes?L("Açık","On"):L("Kapalı","Off");
@@ -162,20 +163,10 @@ namespace OceanRush
                     Button(L("Koy","Home"),.735f,.11f,.22f,.152f,GoHome);
                     break;
                 case Page.Quests:
-                    title.text=L("Görevler","Quests");
-                    caption.text=L("UTC gece yarısı  •  Hafta pazartesi başlar","Reset at midnight UTC  •  Week starts Monday");
-                    for(int j=0;j<3;j++)
-                    {
-                        int id=j;
-                        string goal=id==0?L("Günlük • yıldız","Daily • stars"):id==1?L("Haftalık • numara","Weekly • tricks"):L("Başarım • seri","Milestone • combo");
-                        bool paid=(profile.claimed&(1<<id))!=0;
-                        int max=BaySave.Target(id),current=Math.Min(max,profile.Progress(id));
-                        string prize=paid?L("Alındı","Claimed"):"+"+BaySave.Prize(id);
-                        Button($"{goal}    {current}/{max}    {prize}",.045f,.463f-.174f*j,.68f,.149f,
-                            !paid && current>=max?()=>SaveOption(()=>profile.Claim(id,DateTime.UtcNow)):null,true);
-                    }
+                    QuestMenu();
                     Button(L("Koy","Home"),.74f,.115f,.215f,.149f,GoHome);
                     break;
+                case Page.Cup: CupMenu(); break;
                 case Page.Result:
                     title.text=Exploring?L("Keşif bitti","Explore complete"):mode==SessionMode.Sprint?L("Süre doldu","Time up"):primary?L("Hedef tamam","Stage clear"):L("Tekrar dene","Try again");
                     caption.text=Exploring?$"{Points}  •  {L("Keşif rekoru","Explore best")} {profile.exploreBest}   •   {motion.Cleared} {L("tüp","tubes")}":$"{Points} {L("puan","points")}    +{deltaCoins} {L("altın","gold")}    +{deltaXp} XP";
@@ -230,7 +221,9 @@ namespace OceanRush
         }
         void GoHome()
         {
-            BankRun();page=Page.Bay;notice="";lobby=true;selected=-1;level=null;Restart();
+            FinishSample();
+            if(!finished && !motion.Landing.Fallen)BankRun();
+            page=Page.Bay;notice="";lobby=true;selected=-1;level=null;cupRoute=null;Restart();
         }
         bool HandlePanel(bool tap,Vector2 pos)
         {

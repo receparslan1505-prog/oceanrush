@@ -89,8 +89,9 @@ namespace OceanRush
                     +Vector3.up*y+Vector3.forward*(bubble?0:t*.36f);
                 drops[i].localScale=Vector3.one*(bubble?.022f+.018f*(i%5):.055f+.023f*(i%4));
             }
-            var eye=origin+Vector3.Lerp(new Vector3(3.2f,2.1f,-4),new Vector3(1.4f,-2,-2.5f),blend);
-            var aim=Vector3.Lerp(origin,body.position+.5f*Vector3.up,blend);
+            var aim=body.TransformPoint(Vector3.up*.72f);
+            var eye=aim+Vector3.Lerp(new Vector3(3.2f,2.1f,-4),new Vector3(2.3f,.38f,-3.6f),blend);
+            view.fieldOfView=49;
             view.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye));
             sky.position=eye;
             Shader.SetGlobalFloat("_OceanDive",blend);

@@ -124,7 +124,7 @@ Her aşamada oyun içi kayıt, test sonucu ve Android deneme APK'sı hazırla. S
 - [ ] **OR-086** Harita önizlemesini gerçek rotadan üret
 - [ ] **OR-087** Yarı saydam kontrolleri ve güvenli alanı düzenle
 - [ ] **OR-088** Yıldız ve altınların uzaktan ayırt edilmesini sağla
-- [ ] **OR-089** Sonuç ekranında iniş açısı ve kayıp nedenini göster
+- [x] **OR-089** Sonuç ekranında iniş açısı ve kayıp nedenini göster · [FIX-05 doğrulaması](Fixes/Report.md)
 - [ ] **OR-090** Son hareket tekrarını dene
 - [ ] **OR-091** Rozetler ve kişisel rekorları göster
 - [ ] **OR-092** İlk dakikada dalga geçişi, dönüş ve nitroyu öğret
@@ -140,12 +140,18 @@ Her aşamada oyun içi kayıt, test sonucu ve Android deneme APK'sı hazırla. S
 - [ ] **OR-099** Onaylanan tasarımla toplam 100 bölüme genişlet
 - [ ] **OR-100** Günlük ve haftalık mücadeleleri dengele
 - [ ] **OR-101** Şampiyona modunu prototiple
-- [ ] **OR-102** Hayalet yarış ve ortak rota fizibilitesini güncelle
-- [ ] **OR-103** Başarım ve sıralama için çevrimdışı alternatif tasarla
-- [ ] **OR-104** Bulut kayıt çakışması ve hesap kararlarını değerlendir
-- [ ] **OR-105** Ses katmanlarını ve özgün müzik ihtiyacını değerlendir
+- [x] **OR-102** Hayalet yarış ve ortak rota fizibilitesini güncelle · [Sosyal raporu](Social/Report.md)
+- [x] **OR-103** Başarım ve sıralama için çevrimdışı alternatif tasarla · [Sosyal raporu](Social/Report.md)
+- [x] **OR-104** Bulut kayıt çakışması ve hesap kararlarını değerlendir · [Değerlendirme tamam, sahip kararları açık](Social/Report.md)
+- [x] **OR-105** Ses katmanlarını ve özgün müzik ihtiyacını değerlendir · [Ses raporu](Audio/Report.md)
 - [ ] **OR-106** Kalite seçimini cihaz ölçümlerine göre ayarla
 - [ ] **OR-107** S22'de 30 ve 60 FPS için iki ayrı 30 dakika ölç
 - [ ] **OR-108** Çevrimdışı açılış, kilit, süreç ölümü ve kayıt yükseltmesini doğrula
 - [ ] **OR-109** Lisans, gizlilik, hata raporlama ve mağaza kararlarını kapat
 - [ ] **OR-110** Android AAB ve kapalı test kontrol listesini hazırla, yüklemeyi ayrı onaya bırak
+
+## 11. Sonraki adımlar
+
+- [x] **OR-111** Ses ve müzik katmanlarını oyuna uygula · [Ses raporu](Audio/Report.md) · [Emülatör denetimi](Fixes/Report.md)
+- [ ] **OR-112** Günlük seri ve ödül takibini oynanabilir yap
+- [ ] **OR-113** Android emülatör regresyon turunu otomatikleştir

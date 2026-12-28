@@ -7,6 +7,7 @@ namespace OceanRush
         static readonly string[] Hair={"251B31","281F21","AF5128","100F20","5B3440","E8B964"};
         static readonly string[] Skin={"BA6743","764230","EAB593","D08A5F","8A4F38","B77851"};
         static readonly string[] Boards={"FFF1CA","5EFFC9","FF9A86","FFD676","FFDF46","F6A5FF","CEE6FF","163854","0C749D","614698","EF5724","6D7BDF"};
+        int tintedWorld=-1;
         void ApplyCollection()
         {
             int rider=profile.rider,b=profile.board,w=profile.world;
@@ -23,6 +24,7 @@ namespace OceanRush
             if(preview)TurnBoard();
             else boardHull.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
             Shader.SetGlobalFloat("_RushWorld",w);
+            if(tintedWorld!=w)
             foreach(var island in islands)
             {
                 foreach(Transform t in island)
@@ -34,6 +36,7 @@ namespace OceanRush
                     if(t.name=="Coral") t.gameObject.SetActive(w==2);
                 }
             }
+            tintedWorld=w;
             waterQuality=profile.eco?0:1;
             int side=profile.eco?81:Swell.Side;
             if(vertices.Length!=side*side)

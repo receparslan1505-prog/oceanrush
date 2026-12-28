@@ -39,11 +39,15 @@ namespace OceanRush
     public partial struct SurfMotion
     {
         public const int ReefNearScore=75;
+        internal bool ExploreStart;
+        internal bool SplitIslandAt(float centre)=>!Barrels && !(ExploreStart && centre<Reef.Period);
         public const float ReefScrapeKeep=.73f;
         public int ReefBonus {get;private set;}
         public int ReefEvent {get;private set;} // 1 near, 2 scrape, 3 saved, 4 crash
         public double ReefUntil {get;private set;}
         int touching,near,spent;
+        public int NearPasses=>ReefBonus/ReefNearScore;
+        public bool NearReef=>(near&~spent)!=0;
         void SignalReef(int code){ReefEvent=code;ReefUntil=Time+1.1;}
         bool CheckReefs(float oldX,float previous,float y)
         {
@@ -51,9 +55,9 @@ namespace OceanRush
             var b=new Vector2(Lateral*Profile.Side,Distance);
             for(int i=0;i<Reef.Layout.Length;i++)
             {
-                if(Barrels && i==2)continue;
                 var r=Reef.Layout[i];
                 float center=r.At(Distance);
+                if(i==2 && !SplitIslandAt(center))continue;
                 int bit=1<<i;
                 if(center<0 || Mathf.Abs(center-Distance)>r.Depth+4)
                 {
@@ -67,8 +71,7 @@ namespace OceanRush
                 {
                     touching|=bit;spent|=bit;
                     if(Shield){Shield=false;SignalReef(3);continue;}
-                    if(!Flying)landing.TakeOff();
-                    landing.Resolve(90);Speed=0;Flying=false;SignalReef(4);
+                    landing.Crash(FallCause.Rock);Speed=0;Flying=false;SignalReef(4);
                     return true;
                 }
                 if(gap<.12f && (spent&bit)==0)
@@ -153,7 +156,7 @@ namespace OceanRush
             {
                 var r=Reef.Layout[i];
                 float at=r.Z+Reef.Period*Mathf.Floor((z-r.Z+Reef.Period-32)/Reef.Period);
-                bool visible=motion.Profile.Traverse && at>=0 && at-z<(profile.eco?78:140) && !(motion.Barrels && i==2);
+                bool visible=motion.Profile.Traverse && at>=0 && at-z<(profile.eco?78:140) && (i!=2 || motion.SplitIslandAt(at));
                 var t=shoals[i];
                 if(t.gameObject.activeSelf!=visible)t.gameObject.SetActive(visible);
                 if(i==2){grove.gameObject.SetActive(visible);grove.localPosition=Vector3.forward*at;}

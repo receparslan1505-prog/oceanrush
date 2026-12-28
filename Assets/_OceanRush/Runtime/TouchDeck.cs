@@ -103,7 +103,19 @@ namespace OceanRush
             thumb.anchoredPosition=action.Stick*radius*.63f;
             skillGlow.color=action.Boost || action.Grab || action.Spin || action.Flip!=0?
                 new Color(.07f,.94f,.81f,.56f):new Color(.08f,.44f,.53f,.16f);
-            skillLabel.text=motion.Flying?L("↑ TAKLA ↓\n‹ 360° ›\nTUT · 540","↑ FLIP ↓\n‹ 360° ›\nGRAB · 540"):L("↑\nHIZ\n↓","↑\nBOOST\n↓");
+            skillLabel.text=motion.Flying?AirPad(motion.Landing,motion.SpinKind,profile.english):L("↑\nHIZ\n↓","↑\nBOOST\n↓");
+        }
+        internal static string AirPad(Landing l,Trick spinning,bool en)
+        {
+            bool spun=l.Scored(Trick.Spin) || l.Scored(Trick.Reverse) || spinning==Trick.Spin || spinning==Trick.Reverse;
+            int chain=l.Chain+(spinning!=Trick.None?1:0);
+            if(spun && chain<l.Capacity && !l.Scored(Trick.Spin540) && spinning!=Trick.Spin540)
+            {
+                bool back=l.Scored(Trick.Reverse) || spinning==Trick.Reverse;
+                return en?(back?"‹ 540°\nSWIPE AGAIN\nHOLD · GRAB":"540° ›\nSWIPE AGAIN\nHOLD · GRAB"):
+                    (back?"‹ 540°\nTEKRAR KAYDIR\nTUT · TUTUŞ":"540° ›\nTEKRAR KAYDIR\nTUT · TUTUŞ");
+            }
+            return en?"↑ FLIP ↓\n‹REV 360›\nHOLD · GRAB":"↑ TAKLA ↓\n‹TERS 360›\nTUT · TUTUŞ";
         }
         void RotatePreview(bool tap,Vector2 pos)
         {
@@ -139,13 +151,12 @@ namespace OceanRush
         }
         void FrameProduct(bool preview)
         {
-            var aim=preview?boardHull.position:Deck.position+new Vector3(-.08f,.78f,0);
-            float fit=Mathf.Max(1,1.72f/view.aspect);
-            var eye=aim+fit*(preview?new Vector3(4.95f,.21f,-.15f):Quaternion.Euler(0,rotation,0)*new Vector3(4.32f,.95f,1.46f));
-            // Keep foreground scenery outside the product camera. The closest board edge is over 2m away.
-            view.nearClipPlane=1.4f;
+            var aim=LobbyPageAim(preview,Deck.position,boardHull.position);
+            var eye=LobbyPageBaseEye(preview,Deck.position,boardHull.position,view.aspect,rotation);
+            // The upright board preview sits closer than the rider.
+            view.nearClipPlane=preview?1.4f:2.4f;
             view.fieldOfView=42;
-            view.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye)*Quaternion.Euler(0,Mathf.Atan(.398f*view.aspect*.3839f)*Mathf.Rad2Deg,0));
+            view.transform.SetPositionAndRotation(eye,LobbyBaseRot(eye,aim,view.aspect));
             sky.position=eye;
         }
     }

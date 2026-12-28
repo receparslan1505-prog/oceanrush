@@ -71,14 +71,20 @@ namespace OceanRush
         public static float BalanceWindow=>Landing.FallLimit+BalanceAssist;
         public static float ApplyBalance(float error)=>Mathf.Max(0,error-BalanceAssist);
         public static bool InBalanceWindow(float rawError)=>rawError>Landing.FallLimit && rawError<=BalanceWindow;
+        public int Slowdowns {get;private set;}
+        public int BalanceSaves {get;private set;}
         void Impact(float error)
         {
-            if(Power==4 && PowerTime>0)error=ApplyBalance(error);
+            if(Power==4 && PowerTime>0)
+            {
+                if(InBalanceWindow(error))BalanceSaves++;
+                error=ApplyBalance(error);
+            }
             int before=landing.Score;
             if(error>Landing.FallLimit && Shield) { Shield=false; error=Landing.FallLimit; }
             landing.Resolve(error);
             if(Power==5 && PowerTime>0 && landing.Combo>1)ExtraScore+=landing.Score-before;
-            if(landing.Result==Grade.Perfect && PerfectLandingSlow) perfectSlowLeft=PerfectSlowDuration;
+            if(landing.Result==Grade.Perfect && PerfectLandingSlow) { perfectSlowLeft=PerfectSlowDuration; Slowdowns++; }
             if(landing.Fallen) Speed=0;
         }
         public Landing Landing => landing;
@@ -90,6 +96,8 @@ namespace OceanRush
         public double Time { get; private set; }
         public float Lateral { get; private set; }
         public float Steering { get; private set; }
+        public bool Turned { get; private set; }
+        float turnTravel;
         public float Trim { get; private set; }
         public float Distance => (float)progress;
         public float Speed { get; private set; }
@@ -169,6 +177,17 @@ namespace OceanRush
             float slope=(Swell.Surface(Lateral,Distance+1,t,Profile)-Swell.Surface(Lateral,Distance-1,t,Profile))*.5f;
             float elevation=Swell.Surface(Lateral,Distance,t,Profile);
             float pump=Skills.Stroke(dt,slope,elevation,Steering,Trim,Speed,Flying);
+            // Count a deliberate change of course on water, even if the rider returns to centre.
+            if(!Turned && !Profile.Traverse)
+            {
+                if(Flying || Mathf.Abs(Steering)<.2f)turnTravel=0;
+                else
+                {
+                    if(turnTravel*Steering<0)turnTravel=0;
+                    turnTravel+=Lateral-oldX;
+                    Turned=Mathf.Abs(turnTravel)>=.32f || Skills.Carve!=0;
+                }
+            }
             if (!Flying)
                 Speed=Mathf.Clamp(Speed+pump + dt*(Acceleration(Speed,slope,Trim,Boosting)+FaceDrive+FlowDrive(landing.Flow,slope)+Jet*17),5,RideSpeedCap(landing.Flow,Speed,NitroTime,Super,dt));
             EntrySpeed=Speed;
@@ -183,8 +202,7 @@ namespace OceanRush
             if(Barrels)Skills.Tube(dt,previous,Distance,tubeX,Flying,wall);
             if(wall)
             {
-                if(!Flying) landing.TakeOff();
-                landing.Resolve(90);
+                landing.Crash(FallCause.Tube);
                 Speed=0;
                 Flying=false;
                 return;

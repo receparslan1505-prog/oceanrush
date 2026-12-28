@@ -126,6 +126,7 @@ namespace OceanRush
                 case Page.Explore: ExploreMenu(); break;
                 case Page.Wildlife: WildlifeMenu(); break;
                 case Page.Career:
+                    PrefetchGhosts();
                     title.text=WorldName;
                     caption.text=L("Bölümler","Stages")+$"   {chapter*5+1} – {chapter*5+5}   /   20";
                     for(int j=0;j<5;j++)
@@ -187,6 +188,9 @@ namespace OceanRush
         }
         void LineResult()
         {
+            string outcome=level==null?L("Süre doldu","Time up"):primary?L("Hedef tamam","Goal met"):
+                L("Eksik hedef • ","Missed goal • ")+NameOf(level.goals[0].kind);
+            footer.text=RideHud.LastLanding(motion.Landing,profile.english)+"    /    "+outcome;
             Button(motion.Barrels?$"{motion.Skills.TubeSeconds:F1} s    •    {L("İdeal","Ideal")} {motion.Skills.IdealSeconds:F1} s    •    +{motion.Skills.ExitBonus}":level==null?$"{(int)motion.Distance} m   ×{motion.Landing.BestCombo}":Goals(),.045f,.46f,.91f,.15f,null);
             if(level!=null && primary && selected%20<19) Cell(2,L("Sonraki","Next"),()=>PlayCourse(selected+1),true);
             if(Exploring) Cell(3,L("Keşif","Explore"),()=>{GoHome();Menu(Page.Explore);});

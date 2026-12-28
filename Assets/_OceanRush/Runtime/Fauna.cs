@@ -47,6 +47,7 @@ namespace OceanRush
                     q.y*=q.y>.07f?1.63f:1.19f;
                     q.x*=1.18f;
                 }
+                if(species==4){q=WhaleBulk(q);c=WhaleTint(c,q.y);}
                 p[i]=q;color[i]=c;
             }
             for(int i=0;i<faces.Length;i++)faces[i]=stream.ReadUInt16();
@@ -110,6 +111,7 @@ namespace OceanRush
             creatures[0]=Specimen("Pearl",0,2.42f);
             creatures[1]=Specimen("Turtle",3,1.4f);
             creatures[2]=Specimen("Whale",4,9.6f);
+            BuildSpout();
             shark=Specimen("Reef shark",2,3.45f);
             ray=Specimen("Eagle ray",12,1.62f);
             orca=Specimen("Orca",11,5.4f);
@@ -150,7 +152,7 @@ namespace OceanRush
             if(z<motion.Distance+radius && Mathf.Abs(motion.Lateral-x)<radius+LanePad)return false;
             if(motion.Course)foreach(var r in Reef.Layout)
             {
-                if(r.Roof || motion.Barrels && r.X==0)continue;
+                if(r.Roof || r.X==0 && !motion.SplitIslandAt(r.At(z)))continue;
                 if(Mathf.Abs(r.At(z)-z)<r.Depth+radius && Mathf.Abs(r.X*motion.Profile.Side-x)<r.Width+radius)return false;
             }
             foreach(var c in shores)
@@ -205,6 +207,7 @@ namespace OceanRush
             var wind=new Vector2(.88f+.29f*Mathf.Sin(t*.51f),.37f*Mathf.Cos(t*.4f))*(Exploring && weather==1?2.2f:1);
             Shader.SetGlobalVector("_SeaWind",new Vector4(wind.x,wind.y,t,0));
             float Water(float a,float b)=>Swell.Surface(a,b,t,motion.Profile);
+            int seen=0;
             for(int i=0;i<3;i++)
             {
                 var d=i==0?creatures[0]:fins[i-1];
@@ -217,6 +220,7 @@ namespace OceanRush
                 bool visible=Show(d,enabled,new Vector3(px,Water(px,pz)+elevation,pz),
                     Quaternion.Euler(51*arc-15*Mathf.Clamp(slope,-1,1),7*Mathf.Cos(t*2+i),12*Mathf.Sin(t*3+i)),DolphinRadius);
                 if(i==0 && visible && elevation>1)Discover(0);
+                if(visible && elevation>0 && OnScreen(d.position))seen=1;
                 for(int k=0;k<4;k++)
                 {
                     var spray=entrySpray[i*4+k];
@@ -258,9 +262,13 @@ namespace OceanRush
                 float f=Mathf.Clamp01(pass/WhaleMeetSpan);
                 float u=(i==0?-1:1)*(10+2*Mathf.Cos(f*Mathf.PI)),v=z+24-9*f;
                 var p=new Vector3(u,Water(u,v)-2.25f+4.1f*Mathf.Sin(f*Mathf.PI),v);
-                if(Show(i==0?creatures[2]:orca,MeetOpen(z,i),p,Quaternion.Euler(-36*Mathf.Cos(f*Mathf.PI),14,0),
-                    i==0?4.9f:2.8f) && i==0 && f>.25f)Discover(2);
+                bool shown=Show(i==0?creatures[2]:orca,MeetOpen(z,i),p,Quaternion.Euler(-36*Mathf.Cos(f*Mathf.PI),14,0),
+                    i==0?4.9f:2.8f);
+                if(shown && i==0 && f>.25f)Discover(2);
+                if(shown && f>.2f && f<.85f && OnScreen(p))seen=i==0?2:3;
+                if(i==0 && shown)SpoutStep(f,t);
             }
+            NoteEncounter(seen,t);
             for(int i=0;i<flock.Length;i++)
             {
                 float u=x+wind.x*3+8*Mathf.Sin(.38f*t)+i*1.7f,v=z+16+Mathf.Abs(i-2)*1.72f;

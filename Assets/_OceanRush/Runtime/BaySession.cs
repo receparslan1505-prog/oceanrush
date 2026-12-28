@@ -38,9 +38,12 @@ namespace OceanRush
             BuildAudio(); BuildBay(); BuildExplore();
             BuildPanel(safe);
             BuildHarbour();
-            compass=Line(rail,"Navigation",.316f,.565f,.368f,.077f,Ink,true);
+            var c=RideHud.CompassArea;
+            compass=Line(rail,"Navigation",c.x,c.y,c.width,c.height,Ink,true);
             Round((RectTransform)compass.transform.parent);
             compass.color=Aqua;
+            BuildCues();
+            input.EasySpin=true;
             lobby=!testingLegacy;
             RefreshPanel();
         }
@@ -83,16 +86,11 @@ namespace OceanRush
         {
             bool landed=wasFlying && !motion.Flying;
             var l=motion.Landing;
-            if(landed && !l.Fallen)
-            {
-                if(l.Error<20) route.Clean++;
-                if(l.LandedTrick==Trick.Front || l.LandedTrick==Trick.Back) route.Flips++;
-            }
-            if(Mathf.Abs(motion.Lateral)>1.2f) route.Turned=true;
             bool collect=!testingLegacy && !l.Fallen && route.Collect(motion.Distance,motion.Lateral,motion.Magnet);
             JetStep();
             ExploreStep();
             MoveBay(dt);
+            CueStep();
             SoundStep(!wasFlying && motion.Flying,landed,collect);
             if(l.Fallen || (level!=null && motion.Time>=level.seconds && !motion.Flying) || ((mode==SessionMode.Sprint || Exploring) && motion.Time>=60))
             {
@@ -126,19 +124,21 @@ namespace OceanRush
                 if(motion.Profile.Traverse && !l.Fallen && motion.Time<7 && !motion.Barrels)
                     hint.text=L("Yukarı • tepe    Aşağı • dip    Yana • açıl","Up • crest    Down • trough    Side • leave");
                 else if(discoveryUntil>motion.Time) hint.text=discovery;
-                else if(l.Fallen) hint.text=$"+{deltaCoins} {L("altın","gold")}   +{deltaXp} XP";
-                if(motion.ReefUntil>motion.Time)
+                if(l.Fallen)
+                    hint.text=$"{RideHud.FallReason(l.Cause,profile.english)}   •   +{deltaCoins} {L("altın","gold")}   +{deltaXp} XP";
+                else if(motion.ReefUntil>motion.Time)
                     hint.text=motion.ReefEvent switch{
                         1=>L("Yakın geçiş +","Close pass +")+SurfMotion.ReefNearScore,2=>L("Sürtünme • Hız kaybı","Scrape • Speed lost"),
                         3=>L("Kalkan kırıldı","Shield spent"),_=>L("Kayaya çarptın • Tekrar dokun","Rock impact • Tap to retry")};
-                else if(recordUntil>motion.Time && !l.Fallen)
-                    hint.text=L("Yeni rekor","New best");
+                else if(recordUntil>motion.Time)
+                    hint.text=L("Yeni rekor","New best")+(level==null?"":"\n"+Goals());
                 else if(motion.Course && !l.Fallen && !motion.Barrels)
                 {
                     float p=motion.Distance%Reef.Period;
                     if(Mathf.Abs(cascade.position.z-motion.Distance)<18 && Mathf.Abs(motion.Lateral-6*motion.Profile.Side)<3)
                         hint.text=L("Şelale • Turkuaz çizgiler akıntı bölgesi","Falls • Turquoise marks the current");
-                    else if(p>53 && p<101)hint.text=L("← Adanın iki yanı açık →","← Pass either side →");
+                    else if(p>53 && p<101 && motion.SplitIslandAt(motion.Distance))
+                        hint.text=L("← Adanın iki yanı açık →","← Pass either side →");
                     if(p>147 && p<186 || p>198 && p<248)hint.text=L("Çıkış • Ortadaki altın yıldızları izle","Exit • Follow the gold stars");
                 }
             }

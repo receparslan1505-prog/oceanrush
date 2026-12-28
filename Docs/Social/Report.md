@@ -157,3 +157,9 @@ int best = service.PersonalBest("stage:3");
 3. Günlük ortak rota istenirse OR-100 veya OR-101, `SharedRoute.Daily` değerlerini `PlayCourse` içine aktarır.
 4. Hayalet farkı gösterilmek istenirse `RideHud` `GhostRun.Lead` değerini okur.
 5. OR-104 sahip kararları alınır.
+
+## main birleştirmesi · 28 Aralık 2026
+
+`d999a4a` main dalına `a01db94` ile birleştirildi. Birleştirme sonrası EditMode **273/273** geçti (10:00:30 UTC). OR-102, OR-103 ve OR-104 yol haritasında kapatıldı. **OR-104 sahip kararları açık kalır.**
+
+0.12.0 ile mobil cihazda hayalet kayıtları arka planda okunup yazılıyor ve bellekte tutuluyor (FIX-09). Sürüm 0.12.0'a çıktığı için 0.11.0 hayaletleri gösterilmez (FIX-11). Ayrıntılar [düzeltme raporunda](../Fixes/Report.md).

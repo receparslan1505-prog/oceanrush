@@ -30,7 +30,7 @@ namespace OceanRush
         private float cameraHeight;
         private void OnEnable() => EnhancedTouchSupport.Enable();
         private void OnDisable() { input.Clear(); EnhancedTouchSupport.Disable(); }
-        private void OnApplicationFocus(bool focus) { if (!focus) { if(profile!=null) {Persist();if(motion.Course && !finished && !motion.Landing.Fallen && !suspended)PauseRun(true);} FinishSample(); input.Clear(); waitForRelease=true; } }
+        private void OnApplicationFocus(bool focus) { if (!focus) { FlushGhosts(); if(profile!=null) {Persist();if(motion.Course && !finished && !motion.Landing.Fallen && !suspended)PauseRun(true);} FinishSample(); input.Clear(); waitForRelease=true; } }
         private void OnApplicationPause(bool paused) { if(paused) OnApplicationFocus(false); }
         private Vector3[] vertices = new Vector3[Swell.Side*Swell.Side];
         private readonly List<Object> owned = new List<Object>();
@@ -40,10 +40,12 @@ namespace OceanRush
         private Camera view;
         private Transform sky;
 
+        Shader coastShader;
         private Material Paint(string color, float mode = 0)
         {
             if (palette.TryGetValue(color, out var existing)) return existing;
-            var material = new Material(Resources.Load<Shader>("OceanRushCoast"));
+            if(!coastShader)coastShader=Resources.Load<Shader>("OceanRushCoast");
+            var material = new Material(coastShader);
             ColorUtility.TryParseHtmlString("#"+color, out var tint);
             material.SetColor("_Tint", tint);
             material.SetFloat("_Mode", mode);
@@ -81,6 +83,12 @@ namespace OceanRush
 
         private void Start()
         {
+            if(DeferBoot(Application.isEditor,Application.isBatchMode))ShowLoading();
+            else BuildRide();
+        }
+
+        void BuildRide()
+        {
             view = Camera.main;
             view.fieldOfView = 46;
             view.clearFlags = CameraClearFlags.SolidColor;
@@ -115,6 +123,7 @@ namespace OceanRush
 
         private void Update()
         {
+            if(BootStep())return;
             var keys=Keyboard.current;
             bool tap=Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame;
             var pos=tap?Mouse.current.position.ReadValue():Vector2.zero;
@@ -123,14 +132,12 @@ namespace OceanRush
             if(HandlePanel(tap,pos))
             {
                 if(LobbySceneMoves(lobby)) LobbyIdle(Time.deltaTime);
-                else if(FinishCameraActive(finished,lobby,level==null || primary,motion.Flying))
+                else if(finished)
                 {
-                    rider.Victory=Mathf.MoveTowards(rider.Victory,1,Time.deltaTime*2.6f);
+                    if(FinishCameraActive(finished,lobby,level==null || primary,motion.Flying))
+                        rider.Victory=Mathf.MoveTowards(rider.Victory,1,Time.deltaTime*2.6f);
                     rider.Update(motion,0,Time.deltaTime);
-                    var focus=Deck.position+Vector3.up*.84f;
-                    var eye=focus+new Vector3(3.6f,1.26f,-2.9f);
-                    view.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(focus-eye));
-                    view.transform.Rotate(0,16,0);
+                    FrameResult();
                 }
                 return;
             }
@@ -154,14 +161,17 @@ namespace OceanRush
             if (keys != null && keys.cKey.wasPressedThisFrame) sideView = !sideView;
             if (keys != null && keys.jKey.wasPressedThisFrame)
                 launchMode = launchMode == LaunchMode.Natural ? LaunchMode.Release : LaunchMode.Natural;
+            input.Airborne(motion.Flying,motion.SpinKind!=Trick.None || motion.Flip!=0);
             Advance(Time.deltaTime,waitForRelease || !RideControlOpen(lobby,finished,suspended,motion.Landing.Fallen) ? default : input.Read());
         }
 
         public void Restart()
         {
+            float began=Time.realtimeSinceStartup;
             input.Clear();
             waitForRelease=true;
             rider.Victory=0;
+            FinishSample();
             motion.Reset();
             ResetBay();
             Body.SetParent(Deck,false);
@@ -171,6 +181,7 @@ namespace OceanRush
             Shader.SetGlobalFloat("_OceanDive",0);
             impact=0;
             Advance(0,default);
+            transition=Time.realtimeSinceStartup-began;
         }
 
         public static float ExploreAirScale(bool exploring,int power,bool flying)=>
@@ -194,11 +205,11 @@ namespace OceanRush
         public static Vector3 LobbyAim(Vector3 deck)=>deck+new Vector3(-.08f,.78f,0);
         public static Vector3 LobbyBaseEye(Vector3 deck,float aspect,float yaw)
         {
-            float fit=Mathf.Max(1,1.72f/Mathf.Max(.01f,aspect));
-            return LobbyAim(deck)+fit*(Quaternion.Euler(0,yaw,0)*new Vector3(4.32f,.95f,1.46f));
+            float fit=Mathf.Max(1,2.2f/Mathf.Max(.01f,aspect));
+            return LobbyAim(deck)+fit*(Quaternion.Euler(0,yaw,0)*new Vector3(5.12f,1.95f,2.62f));
         }
         public static Quaternion LobbyBaseRot(Vector3 eye,Vector3 aim,float aspect)=>
-            Quaternion.LookRotation(aim-eye)*Quaternion.Euler(0,Mathf.Atan(.398f*aspect*.3839f)*Mathf.Rad2Deg,0);
+            Quaternion.LookRotation(aim-eye)*Quaternion.Euler(0,Mathf.Atan(.59f*aspect*Mathf.Tan(21*Mathf.Deg2Rad))*Mathf.Rad2Deg,0);
         public static Vector3 LobbyEye(Vector3 baseEye,Quaternion baseRot,float time)
         {
             var sway=LobbySway(time);
@@ -209,7 +220,7 @@ namespace OceanRush
         public static Vector3 LobbyPageBaseEye(bool boardPreview,Vector3 deck,Vector3 board,float aspect,float yaw)
         {
             if(!boardPreview)return LobbyBaseEye(deck,aspect,yaw);
-            float fit=Mathf.Max(1,1.72f/Mathf.Max(.01f,aspect));
+            float fit=Mathf.Max(1,2.2f/Mathf.Max(.01f,aspect));
             return board+fit*new Vector3(4.95f,.21f,-.15f);
         }
         public static Vector3 LobbyPageEye(bool boardPreview,Vector3 deck,Vector3 board,float aspect,float yaw,float time)
@@ -219,6 +230,15 @@ namespace OceanRush
             return LobbyEye(baseEye,LobbyBaseRot(baseEye,aim,aspect),time);
         }
         public static bool LobbyKeepsRideClosed=>true;
+        void FrameResult()
+        {
+            var focus=LobbyAim(Deck.position);
+            var eye=LobbyBaseEye(Deck.position,view.aspect,0);
+            view.nearClipPlane=2.4f;
+            view.fieldOfView=42;
+            view.transform.SetPositionAndRotation(eye,LobbyBaseRot(eye,focus,view.aspect));
+            sky.position=eye;
+        }
         float lobbyTime;
         void LobbyIdle(float dt)
         {
@@ -243,7 +263,7 @@ namespace OceanRush
             var aim=LobbyPageAim(preview,Deck.position,board);
             var baseEye=LobbyPageBaseEye(preview,Deck.position,board,view.aspect,rotation);
             var baseRot=LobbyBaseRot(baseEye,aim,view.aspect);
-            view.nearClipPlane=1.4f;
+            view.nearClipPlane=preview?1.4f:2.4f;
             view.fieldOfView=42;
             view.transform.SetPositionAndRotation(LobbyPageEye(preview,Deck.position,board,view.aspect,rotation,t),baseRot);
             if(sky!=null)sky.position=view.transform.position;
@@ -296,7 +316,9 @@ namespace OceanRush
             water.SetFloat("_Contact", 1-Mathf.Clamp01(clearance*4));
             BayStep(seconds,wasFlying);
             hud.Refresh(motion,launchMode,Points);
-            if(lobby) ApplyCollection(); else
+            if(lobby) ApplyCollection();
+            else if(finished) FrameResult();
+            else
             {
                 float target=motion.Attached?1:0;
                 faceView=seconds==0?target:Mathf.MoveTowards(faceView,target,seconds*1.45f);
@@ -324,16 +346,16 @@ namespace OceanRush
             {
                 float blend=profile.reducedMotion?.34f:Mathf.SmoothStep(0,1,faceView);
                 float s=motion.Profile.Side;
-                float ahead=Mathf.Clamp(2.1f+motion.Speed*.12f,2.6f,4.4f);
-                eye=center+new Vector3(s*Mathf.Lerp(2.1f,6.7f,blend),3.9f,Mathf.Lerp(-7.3f,-3.5f,blend));
-                aim=center+new Vector3(.18f*motion.CrossSpeed,1.05f,ahead);
+                float ahead=Mathf.Clamp(1.48f+motion.Speed*.105f,2.2f,3.9f);
+                eye=center+new Vector3(s*Mathf.Lerp(1.65f,4.85f,blend),2.65f,Mathf.Lerp(-5.25f,-2.9f,blend));
+                aim=center+new Vector3(.15f*motion.CrossSpeed,.88f,ahead);
                 float location=motion.Distance%Reef.Period;
-                float split=motion.Barrels?0:1-Mathf.InverseLerp(13,42,Mathf.Abs(location-108));
+                float split=motion.SplitIslandAt(motion.Distance)?1-Mathf.InverseLerp(13,42,Mathf.Abs(location-108)):0;
                 float arch=1-Mathf.InverseLerp(11,33,Mathf.Abs(location-180));
                 float cave=1-Mathf.InverseLerp(21,41,Mathf.Abs(location-234));
                 float passage=Mathf.Max(split,Mathf.Max(arch,cave));
-                eye=Vector3.Lerp(eye,center+new Vector3(0,3.25f,-6),passage);
-                aim=Vector3.Lerp(aim,center+new Vector3(0,1,5),passage);
+                eye=Vector3.Lerp(eye,Deck.position+new Vector3(0,2.2f,-5),passage);
+                aim=Vector3.Lerp(aim,center+new Vector3(0,.8f,4),passage);
                 float tm=(float)motion.Time;
                 for(int i=1;i<=4;i++)
                 {
@@ -377,8 +399,22 @@ namespace OceanRush
                 aim.y=Mathf.Max(aim.y,ahead+.5f,Deck.position.y+.38f);
             }
             view.fieldOfView = 49+dynamic*(motion.Jet*5+Mathf.Clamp(motion.Speed-9,-4,16)*.58f+tunnel*3);
-            view.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye));
+            var look=Quaternion.LookRotation(aim-eye);
+            if(motion.Profile.Traverse && !side && !motion.Flying)
+                look=FrameRideBoard(eye,look,Deck.position,Deck.forward*outlines[displayedBoard].length*.5f,view.fieldOfView);
+            view.transform.SetPositionAndRotation(eye,look);
             sky.position=eye;
+        }
+
+        // Keep both tips above the pause button without changing the horizontal route heading.
+        internal static Quaternion FrameRideBoard(Vector3 eye,Quaternion look,Vector3 deck,Vector3 tip,float fov)
+        {
+            var inverse=Quaternion.Inverse(look);
+            var nose=inverse*(deck+tip-eye);
+            var tail=inverse*(deck-tip-eye);
+            float lower=Mathf.Min(Mathf.Atan2(nose.y,nose.z),Mathf.Atan2(tail.y,tail.z));
+            float floor=Mathf.Atan(-.5f*Mathf.Tan(.5f*fov*Mathf.Deg2Rad));
+            return look*Quaternion.Euler(Mathf.Max(0,floor-lower)*Mathf.Rad2Deg,0,0);
         }
 
         public static float TubeBlend(float distance)
@@ -407,7 +443,7 @@ namespace OceanRush
             Gizmos.DrawSphere(Deck.TransformPoint(Vector3.back),.042f);
         }
 
-        private void OnApplicationQuit() { if(profile!=null) {Persist();if(motion.Course && !finished && !motion.Landing.Fallen && !suspended)PauseRun(true);} }
+        private void OnApplicationQuit() { FlushGhosts(); if(profile!=null) {Persist();if(motion.Course && !finished && !motion.Landing.Fallen && !suspended)PauseRun(true);} }
 
         private void OnDestroy()
         {
@@ -415,6 +451,7 @@ namespace OceanRush
             Shader.SetGlobalFloat("_RushWorld",0);
             Shader.SetGlobalFloat("_LensWater",0);
             hud?.Dispose();
+            if(loading)Destroy(loading);
             spill?.Dispose();
             Shader.SetGlobalFloat("_OceanDive",0);
             foreach (var item in owned) if (item) Destroy(item);

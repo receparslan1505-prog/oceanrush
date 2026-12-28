@@ -262,7 +262,7 @@ namespace OceanRush.Tests
                     ride.Advance(.1f,Pilot(ride.Motion,i));
                     if(i==0 && j==10) capture("Logs/Bay.png");
                 }
-                Debug.Log($"Bay level {i+1} passed={ride.Passed} score={ride.Points} time={ride.Motion.Time} jumps={ride.Motion.Jumps} clean={ride.route.Clean} flips={ride.route.Flips} error={ride.Motion.Landing.Error}");
+                Debug.Log($"Bay level {i+1} passed={ride.Passed} score={ride.Points} time={ride.Motion.Time} jumps={ride.Motion.Jumps} clean={ride.Motion.Landing.Clean} flips={ride.Motion.Landing.Flips} error={ride.Motion.Landing.Error}");
                 if(!ride.Passed) throw new System.Exception("Bay level incomplete "+(i+1));
             }
             Debug.Log("Bay run: 20 stages completed in "+timer.Elapsed.TotalSeconds+" s");

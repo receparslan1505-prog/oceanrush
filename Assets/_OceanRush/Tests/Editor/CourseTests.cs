@@ -164,16 +164,9 @@ namespace OceanRush.Tests
             var r=new BayRoute{Seed=stage.seed,Width=stage.width,World=index/20};
             for(int i=0;i<650 && (m.Time<stage.seconds || m.Flying);i++)
             {
-                bool air=m.Flying;
                 m.Step(.1f,BayReview.Pilot(m,index));
                 if(m.Landing.Fallen) Assert.Fail($"Fall at {m.Time}, angle {m.Landing.Error}");
                 r.Collect(m.Distance,m.Lateral);
-                r.Turned|=Mathf.Abs(m.Lateral)>1.2f;
-                if(air && !m.Flying)
-                {
-                    if(m.Landing.Error<20) r.Clean++;
-                    if(m.Landing.LandedTrick==Trick.Front) r.Flips++;
-                }
             }
             Assert.GreaterOrEqual(m.Time,stage.seconds);
             Assert.GreaterOrEqual(r.Count(stage.goals[0].kind,m),stage.goals[0].count);

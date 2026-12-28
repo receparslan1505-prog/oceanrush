@@ -4,7 +4,7 @@
 
 Yatay ekranda iki başparmakla oynanan 2.5D sörf oyunu. İsim geçici. Windows'ta Android öncelikli, aynı depodan Mac'te iOS hedefleniyor.
 
-**28 Aralık 2026** · [Liman, keşif ve seri iniş 0.11.1](Docs/Harbour/Report.md) · [Deniz yaşamı 0.10.0](Docs/Living/Report.md) · [Koy ve nitro 0.9.0](Docs/Course/Report.md) · [Çapraz sürüş 0.8.0](Docs/Traverse/Report.md) · [Kai ve kıyılar 0.7.0](Docs/Coastal/Report.md) · [Kai Blender düzenlemesi 0.6.2](Docs/KaiFit/Report.md). Sürüş becerileri 0.6.0. [Oynanış ve test raporu](Docs/Technique/Report.md)
+**28 Aralık 2026** · [Düzeltmeler 0.12.0](Docs/Fixes/Report.md) · [Ses](Docs/Audio/Report.md) · [Sosyal](Docs/Social/Report.md) · [Liman, keşif ve seri iniş 0.11.1](Docs/Harbour/Report.md) · [Deniz yaşamı 0.10.0](Docs/Living/Report.md) · [Koy ve nitro 0.9.0](Docs/Course/Report.md) · [Çapraz sürüş 0.8.0](Docs/Traverse/Report.md) · [Kai ve kıyılar 0.7.0](Docs/Coastal/Report.md) · [Kai Blender düzenlemesi 0.6.2](Docs/KaiFit/Report.md). Sürüş becerileri 0.6.0. [Oynanış ve test raporu](Docs/Technique/Report.md)
 
 ## Sürüşü dene
 
@@ -31,7 +31,7 @@ Assets/Scenes/SampleScene.unity dosyasını açıp Play tuşuna bas. Okyanus ve 
 
 Doğal modda en az 7 m/s hızla tepeye ulaş. Aşağı kuvvetli basmak sıçramayı engeller. Manuel modda hızlandırmayı tepe yakınında bırak. Havalanınca sağ başparmağını kaydır. Takla 0,6 saniye sürer. Sol parmağınla tahtayı suyun eğimine yaklaştır. 40° dahil iniş kabul edilir. Daha büyük farkta o atlayışın puanı silinir. Parkur ve su kalitesi şu aşamada geliştirici ayarıdır.
 
-Android hedefinde Ocean Rush → Build Android prototype ile ARM64 APK üret. Yerel çıktı `Builds/OceanRush-0.11.0.apk`. Cihazda kontrol için yatay ekranda iki parmağı aynı anda kullan, takladan sonra sert iniş yap, batış sırasında yeniden dokun ve uygulamayı arka plana alıp geri dön. Kontrollerin takılmadığını ve önceki puanın taşınmadığını kaydet.
+Android hedefinde Ocean Rush → Build Android prototype ile ARM64 APK üret. Yerel çıktı `Builds/OceanRush-0.12.0.apk`. Cihazda kontrol için yatay ekranda iki parmağı aynı anda kullan, takladan sonra sert iniş yap, batış sırasında yeniden dokun ve uygulamayı arka plana alıp geri dön. Kontrollerin takılmadığını ve önceki puanın taşınmadığını kaydet.
 
 Kariyerde 01 ile eğitime başla veya sonsuz, 60 saniye ve serbest sürüş modlarından birini seç. Solak modunda dokunma bölgeleri yer değiştirir. İlk hedef bir sonraki bölümü açar. Üç temiz inişle iki, altı temiz inişle üç farklı numarayı aynı sıçramada bağlayabilirsin. Altın yıldız 30, mercan yıldız 90 puandır. KOY ile geri dön. Kişisel rekor, en iyi bölüm sonuçları ve ses tercihleri cihazda saklanır.
 
@@ -43,7 +43,7 @@ Ocean Rush → Preview ride and verify feet ile kayıtlı sahnede varsayılan do
 
 ## Kaldığımız yer
 
-Sıradaki iş [OR-084 · Sahilde karakter seçimini geliştir](Docs/AndroidRoadmap.md). S22 ölçümü [BUGFIX-020](Docs/Bugfix.md) için açık duruyor. Hareketli ana menü [liman raporunda](Docs/Harbour/Report.md).
+Sıradaki iş [OR-084 · Sahilde karakter seçimini geliştir](Docs/AndroidRoadmap.md). [FIX-01–16, QA-2 ve OR-089 doğrulaması](Docs/Fixes/Report.md) için yerel paket `Builds/OceanRush-fix16.apk` (0.12.0, sürüm kodu 14). OR-102–OR-105 ve OR-111 birleştirildi; [OR-104 sahip kararları](Docs/Social/Report.md) açık. S22 ölçümü [BUGFIX-020](Docs/Bugfix.md) için açık duruyor. Hareketli ana menü [liman raporunda](Docs/Harbour/Report.md).
 
 1. DEV-001–019, DEMO-001–010, GAME-001–010 ve EX-001–005 tamamlandı. DEV-020, DEMO-011 ve QA-001–003 için fiziksel Android cihaz testleri açık. [Kurulum raporu](Docs/Setup.md)
 2. [Görev panosundan](TASKS.md) ilgili listeye git. Bir defada doğrulanabilir bir görev al.

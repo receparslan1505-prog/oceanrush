@@ -59,9 +59,16 @@ namespace OceanRush
         void ResetGhost()
         {
             ghost.gameObject.SetActive(false);
-            cursor=0;previousRun=trace=null;
+            cursor=0;previousRun=trace=null;ghostLoad=null;
             if(lobby || selected<0)return;
             trace=new GhostRun{stage=selected,seed=seed,version=Application.version};
+            if(UseGhostCache)
+            {
+                trace.frames.Capacity=Mathf.Min(5000,(level?.seconds??60)*21+64);
+                ghostLoad=Ghosts.Request(TracePath);
+                TakeGhost();
+                return;
+            }
             if(!File.Exists(TracePath))return;
             try
             {
@@ -76,6 +83,7 @@ namespace OceanRush
         void TraceStep(float t)
         {
             if(trace==null)return;
+            if(ghostLoad!=null)TakeGhost();
             var f=trace.frames;
             if(f.Count==0 || t-f[f.Count-1].t>=.049f) AddPose(t);
             if(!PaceRiderVisible(previousRun!=null,profile.hideGhost))return;
@@ -88,12 +96,14 @@ namespace OceanRush
         void AddPose(float t)=>trace.frames.Add(new GhostRun.Frame{t=t,p=Deck.position,q=Deck.rotation});
         void SaveTrace()
         {
+            if(ghostLoad!=null){ghostLoad.Wait();TakeGhost();}
             if(trace==null || trace.frames.Count==0 || previousRun!=null && previousRun.score>=Points)return;
             if(automated && selected!=0)return;
             trace.score=Points;
             if(trace.frames[trace.frames.Count-1].t<(float)motion.Time) AddPose((float)motion.Time);
             if(!GhostRun.WorthSaving(trace,previousRun,selected,seed,Application.version))
             { Debug.LogWarning("Replay not saved: invalid trace"); return; }
+            if(UseGhostCache){Ghosts.Store(TracePath,trace);return;}
             try
             {
                 string path=TracePath;

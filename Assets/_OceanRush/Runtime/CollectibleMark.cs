@@ -11,18 +11,22 @@ namespace OceanRush
 
         public static bool Gold(int slot)=> (slot&1)==0;
 
+        public const float GoldGrow=1.8f, RiskGrow=1.5f;
+
         public static float Scale(bool gold,float distance)
         {
             float t=Mathf.Clamp01((Mathf.Max(0,distance)-6f)/42f);
-            float grow=Mathf.Lerp(1f,gold?2.6f:2.15f,t*t);
+            float grow=Mathf.Lerp(1f,gold?GoldGrow:RiskGrow,t*t);
             return (gold?1f:.88f)*grow;
         }
 
+        public static bool Far(float distance)=>distance>=26f;
+
         public static string Hex(bool gold,float distance)
         {
-            float t=Mathf.Clamp01((Mathf.Max(0,distance)-8f)/36f);
-            if(gold) return t<.5f?GoldNear:GoldFar;
-            return t<.5f?RiskNear:RiskFar;
+            bool far=Far(distance);
+            if(gold) return far?GoldFar:GoldNear;
+            return far?RiskFar:RiskNear;
         }
 
         public static float HueGap(float distance)

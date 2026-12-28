@@ -47,10 +47,10 @@ namespace OceanRush
             for(int i=0;i<6;i++)
             {
                 int n=(i+1)%6;
-                Triangle(Vector3.forward*depth,Hex(n,depth),Hex(i,depth),c);
-                Triangle(Vector3.forward*-depth,Hex(i,-depth),Hex(n,-depth),c);
-                Triangle(Hex(i,depth),Hex(n,depth),Hex(n,-depth),c);
-                Triangle(Hex(i,depth),Hex(n,-depth),Hex(i,-depth),c);
+                Triangle(Vector3.forward*depth,Hex(i,depth),Hex(n,depth),c);
+                Triangle(Vector3.forward*-depth,Hex(n,-depth),Hex(i,-depth),c);
+                Triangle(Hex(i,depth),Hex(n,-depth),Hex(n,depth),c);
+                Triangle(Hex(i,depth),Hex(i,-depth),Hex(n,-depth),c);
             }
         }
         public void Join(int count,bool reverse=false)

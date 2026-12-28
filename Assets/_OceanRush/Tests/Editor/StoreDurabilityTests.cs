@@ -69,6 +69,28 @@ namespace OceanRush.Tests
         }
 
         [Test]
+        public void SavingOverABrokenProfileKeepsTheGoodBackup()
+        {
+            var store=new BayStore(path);
+            var s=BaySave.Fresh();s.record=70;store.Save(s);
+            s.record=90;store.Save(s);
+            string backup=File.ReadAllText(path+".bak");
+            File.WriteAllText(path,"broken");
+            var recovered=store.Load();
+            Assert.AreEqual(70,recovered.record);
+            recovered.record=120;store.Save(recovered);
+            Assert.AreEqual(120,store.Load().record);
+            Assert.AreEqual(backup,File.ReadAllText(path+".bak"));
+            Assert.IsFalse(File.Exists(path+".tmp"));
+            File.WriteAllText(path,"{\"version\":3,\"record\":-1}");
+            recovered.record=130;store.Save(recovered);
+            Assert.AreEqual(backup,File.ReadAllText(path+".bak"));
+            recovered.record=140;store.Save(recovered);
+            File.WriteAllText(path,"broken");
+            Assert.AreEqual(130,store.Load().record);
+        }
+
+        [Test]
         public void MissingFilesYieldAFreshProfile()
         {
             var s=new BayStore(path).Load();

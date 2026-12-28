@@ -12,7 +12,7 @@ namespace OceanRush.Tests
             Assert.AreEqual(QualityBand.High,band);
             Assert.AreEqual(0,QualityTier.WaterQuality(true,band));
             Assert.AreEqual(30,QualityTier.TargetFps(true));
-            Assert.AreEqual(2,QualityTier.WaterQuality(false,band));
+            Assert.AreEqual(1,QualityTier.WaterQuality(false,band));
             Assert.AreEqual(60,QualityTier.TargetFps(false));
         }
 
@@ -50,6 +50,47 @@ namespace OceanRush.Tests
             QualityTier.Remember(false,QualityBand.Balanced);
             Assert.IsFalse(QualityTier.LastUserEco);
             Assert.AreEqual(QualityBand.Balanced,QualityTier.Last);
+        }
+
+        [Test]
+        public void DeviceBandIsCachedAndSyncDoesNotAllocate()
+        {
+            var expected=QualityTier.Recommend(QualityTier.Probe());
+            Assert.AreEqual(expected,QualityTier.Device);
+            Assert.AreEqual(QualityBand.Eco,QualityTier.FromGpu("MALI-G52"));
+            var hold=new QualityHold();
+            hold.Update(QualityTier.Device,16,1);
+            QualityTier.FromGpu("Adreno (TM) 730");
+            long before=System.GC.GetAllocatedBytesForCurrentThread();
+            for(int i=0;i<100;i++)
+            {
+                var band=hold.Update(QualityTier.Device,i%2==0?16:34,.75f);
+                QualityTier.Remember(false,band);
+                QualityTier.WaterQuality(false,band);
+                QualityTier.FromGpu("Adreno (TM) 730");
+            }
+            Assert.AreEqual(0,System.GC.GetAllocatedBytesForCurrentThread()-before);
+            Assert.IsNull(typeof(QualityTier).Assembly.GetType("OceanRush.QualityGate"));
+        }
+
+        [Test]
+        public void HoldWaitsBeforeDroppingAndNeedsMarginToRise()
+        {
+            var hold=new QualityHold();
+            Assert.AreEqual(QualityBand.High,hold.Update(QualityBand.High,0,0));
+            Assert.AreEqual(QualityBand.High,hold.Update(QualityBand.High,24,QualityHold.DropDelay-1));
+            Assert.AreEqual(QualityBand.High,hold.Update(QualityBand.High,16,1));
+            Assert.AreEqual(QualityBand.High,hold.Update(QualityBand.High,24,QualityHold.DropDelay-1));
+            Assert.AreEqual(QualityBand.Balanced,hold.Update(QualityBand.High,24,1));
+            for(int i=0;i<60;i++)
+                Assert.AreEqual(QualityBand.Balanced,hold.Update(QualityBand.High,QualityTier.BalancedMs-1,1));
+            Assert.AreEqual(QualityBand.Balanced,hold.Update(QualityBand.High,0,100));
+            int fast=QualityTier.BalancedMs-QualityHold.HysteresisMs-1;
+            Assert.AreEqual(QualityBand.Balanced,hold.Update(QualityBand.High,fast,QualityHold.RiseDelay-1));
+            Assert.AreEqual(QualityBand.High,hold.Update(QualityBand.High,fast,1));
+            var weak=new QualityHold();
+            Assert.AreEqual(QualityBand.Eco,weak.Update(QualityBand.Eco,0,0));
+            Assert.AreEqual(QualityBand.Eco,weak.Update(QualityBand.Eco,10,100));
         }
     }
 }

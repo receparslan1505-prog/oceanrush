@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace OceanRush
@@ -22,8 +23,30 @@ namespace OceanRush
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class QualityTier
     {
+        public const int BalancedMs=22, EcoMs=33;
+        public const int MaxWaterQuality=1;
+        static readonly string[] EcoGpus={"mali-g31","mali-g51","mali-g52","adreno 3","adreno 4","adreno 505","adreno 506",
+            "adreno 508","adreno 509","adreno 512","adreno 610","powervr","intel hd"};
+        static readonly string[] BalancedGpus={"adreno 6","mali-g57","mali-g68","mali-g71","mali-g72","mali-g76"};
+        static bool probed;
+        static QualityBand device;
+
         public static QualityBand Last { get; private set; } = QualityBand.Balanced;
         public static bool LastUserEco { get; private set; }
+
+        // Hardware limits are classified once per process.
+        public static QualityBand Device
+        {
+            get
+            {
+                if(!probed)
+                {
+                    device=Min(FromMemory(SystemInfo.systemMemorySize),FromGpu(SystemInfo.graphicsDeviceName),QualityBand.High);
+                    probed=true;
+                }
+                return device;
+            }
+        }
 
         public static DeviceHint Probe(int? frameMs=null)=>
             new DeviceHint(SystemInfo.systemMemorySize,SystemInfo.graphicsDeviceName,frameMs);
@@ -34,20 +57,16 @@ namespace OceanRush
         public static QualityBand FromGpu(string gpu)
         {
             if(string.IsNullOrEmpty(gpu)) return QualityBand.Balanced;
-            string n=gpu.ToLowerInvariant();
-            if(Has(n,"mali-g31","mali-g51","mali-g52","adreno 3","adreno 4","adreno 505","adreno 506",
-                   "adreno 508","adreno 509","adreno 512","adreno 610","powervr","intel hd"))
-                return QualityBand.Eco;
-            if(Has(n,"adreno 6","mali-g57","mali-g68","mali-g71","mali-g72","mali-g76"))
-                return QualityBand.Balanced;
+            if(Has(gpu,EcoGpus)) return QualityBand.Eco;
+            if(Has(gpu,BalancedGpus)) return QualityBand.Balanced;
             return QualityBand.High;
         }
 
         public static QualityBand FromFrame(int? frameMs)
         {
             if(!frameMs.HasValue || frameMs.Value<=0) return QualityBand.High;
-            if(frameMs.Value>=33) return QualityBand.Eco;
-            if(frameMs.Value>=22) return QualityBand.Balanced;
+            if(frameMs.Value>=EcoMs) return QualityBand.Eco;
+            if(frameMs.Value>=BalancedMs) return QualityBand.Balanced;
             return QualityBand.High;
         }
 
@@ -57,8 +76,9 @@ namespace OceanRush
             return band;
         }
 
+        // High keeps the previous default until an S22 measurement supports raising it.
         public static int WaterQuality(bool userEco,QualityBand band)=>
-            userEco || band==QualityBand.Eco?0:band==QualityBand.High?2:1;
+            userEco || band==QualityBand.Eco?0:MaxWaterQuality;
 
         public static int TargetFps(bool userEco)=>userEco?30:60;
 
@@ -68,7 +88,7 @@ namespace OceanRush
             Last=userEco?QualityBand.Eco:band;
         }
 
-        static QualityBand Min(QualityBand a,QualityBand b,QualityBand c)
+        internal static QualityBand Min(QualityBand a,QualityBand b,QualityBand c)
         {
             var m=a;
             if(b<m) m=b;
@@ -76,34 +96,64 @@ namespace OceanRush
             return m;
         }
 
-        static bool Has(string n,params string[] keys)
+        static bool Has(string n,string[] keys)
         {
             for(int i=0;i<keys.Length;i++)
-                if(n.Contains(keys[i])) return true;
+                if(n.IndexOf(keys[i],StringComparison.OrdinalIgnoreCase)>=0) return true;
             return false;
         }
     }
 
-    // Applies the chosen water-quality band after CollectionView writes eco defaults.
-    // Only runs on a device so EditMode waterQuality expectations stay intact.
-    public sealed class QualityGate : MonoBehaviour
+    // Holds the active band until a change has persisted. Rising needs a margin
+    // below the drop threshold and a longer wait than dropping.
+    public struct QualityHold
     {
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Boot()
-        {
-            if(!Application.isPlaying) return;
-            if(FindAnyObjectByType<QualityGate>()!=null) return;
-            var go=new GameObject("OceanRush.QualityGate");
-            DontDestroyOnLoad(go);
-            go.hideFlags=HideFlags.HideAndDontSave;
-            go.AddComponent<QualityGate>();
-        }
+        public const float DropDelay=8f, RiseDelay=30f;
+        public const int HysteresisMs=4;
+        bool ready;
+        QualityBand band,pending;
+        float held;
+        public QualityBand Band=>band;
 
-        void LateUpdate()
+        public QualityBand Update(QualityBand device,int frameMs,float seconds)
         {
-            if(!Application.isMobilePlatform) return;
-            var ride=FindAnyObjectByType<SurfRide>();
-            ride?.SyncQualityTier();
+            if(!ready)
+            {
+                ready=true;
+                band=pending=device;
+                return band;
+            }
+            if(band>device) band=pending=device;
+            if(frameMs<=0)
+            {
+                pending=band;
+                held=0;
+                return band;
+            }
+            var target=band;
+            var measured=QualityTier.Min(device,QualityTier.FromFrame(frameMs),QualityBand.High);
+            if(measured<band) target=measured;
+            else if(band<device)
+            {
+                var recovered=QualityTier.Min(device,QualityTier.FromFrame(frameMs+HysteresisMs),QualityBand.High);
+                if(recovered>band) target=recovered;
+            }
+            if(target==band)
+            {
+                pending=band;
+                held=0;
+                return band;
+            }
+            bool dropping=target<band;
+            if(pending==band || (pending<band)!=dropping) held=0;
+            pending=target;
+            held+=Mathf.Max(0,seconds);
+            if(held>=(dropping?DropDelay:RiseDelay))
+            {
+                band=target;
+                held=0;
+            }
+            return band;
         }
     }
 }

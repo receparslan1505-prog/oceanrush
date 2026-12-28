@@ -151,12 +151,7 @@ namespace OceanRush.Tests
                     if(m.Distance>rock.y+3) rock=set.Obstacle(route,stage,++rockId);
                 }
                 route.Collect(m.Distance,m.Lateral);
-                route.Turned|=Mathf.Abs(m.Lateral)>1.2f;
-                if(air && !m.Flying)
-                {
-                    if(m.Landing.Error<20) route.Clean++;
-                    if(m.Landing.LandedTrick==Trick.Front || m.Landing.LandedTrick==Trick.Back) route.Flips++;
-                }
+                // Count reads turns, clean landings and flips directly from the simulation.
             }
             Assert.GreaterOrEqual(m.Time,l.seconds);
             Assert.IsFalse(m.Flying);

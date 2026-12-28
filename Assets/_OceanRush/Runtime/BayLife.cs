@@ -6,6 +6,9 @@ namespace OceanRush
     {
         readonly Transform[] stars=new Transform[12],fish=new Transform[8],fins=new Transform[2];
         readonly MeshRenderer[] starShade=new MeshRenderer[12];
+        readonly bool[] starFar=new bool[12];
+        readonly Material[] starPaint=new Material[4];
+        Material StarPaint(bool gold,bool far)=>starPaint[(gold?0:2)+(far?1:0)];
         readonly Vector3[] shoal=new Vector3[8];
         readonly Transform[] islands=new Transform[4];
 
@@ -20,13 +23,16 @@ namespace OceanRush
             var gold=CollectibleMark.BuildGold();
             var risk=CollectibleMark.BuildRisk();
             owned.Add(gold);owned.Add(risk);
+            starPaint[0]=Paint(CollectibleMark.GoldNear);starPaint[1]=Paint(CollectibleMark.GoldFar);
+            starPaint[2]=Paint(CollectibleMark.RiskNear);starPaint[3]=Paint(CollectibleMark.RiskFar);
             for(int i=0;i<stars.Length;i++)
             {
                 bool prize=CollectibleMark.Gold(i);
                 var t=stars[i]=Group(prize?"Gold star":"Coral star",transform);
                 t.gameObject.AddComponent<MeshFilter>().sharedMesh=prize?gold:risk;
                 starShade[i]=t.gameObject.AddComponent<MeshRenderer>();
-                starShade[i].sharedMaterial=Paint(CollectibleMark.Hex(prize,0));
+                starFar[i]=false;
+                starShade[i].sharedMaterial=StarPaint(prize,false);
             }
             BuildLife();
             for(int i=0;i<islands.Length;i++)
@@ -71,7 +77,12 @@ namespace OceanRush
                 bool prize=CollectibleMark.Gold(i);
                 float dist=new Vector2(px-x,pz-z).magnitude;
                 star.localScale=Vector3.one*CollectibleMark.Scale(prize,dist);
-                starShade[i].sharedMaterial=Paint(CollectibleMark.Hex(prize,dist));
+                bool far=CollectibleMark.Far(dist);
+                if(starFar[i]!=far)
+                {
+                    starFar[i]=far;
+                    starShade[i].sharedMaterial=StarPaint(prize,far);
+                }
             }
             LifeStep(dt,x,z,t);
         }

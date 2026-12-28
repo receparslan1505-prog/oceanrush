@@ -24,11 +24,21 @@ namespace OceanRush
         }
         public Pose At(float t,ref int cursor)
         {
+            if(cursor<0 || cursor>frames.Count-2 || t<frames[cursor].t) cursor=0;
             while(cursor+1<frames.Count-1 && frames[cursor+1].t<t) cursor++;
             var a=frames[cursor];var b=frames[cursor+1];
             float u=Mathf.InverseLerp(a.t,b.t,t);
             return new Pose(Vector3.Lerp(a.p,b.p,u),Quaternion.Slerp(a.q,b.q,u));
         }
+        public float Duration=>frames==null || frames.Count==0?0:frames[frames.Count-1].t;
+        // Positive when the player is ahead of the recorded ride along the course.
+        public float Lead(float t,float playerZ)
+        {
+            int c=0;
+            return playerZ-At(t,ref c).position.z;
+        }
+        public static bool WorthSaving(GhostRun next,GhostRun best,int stage,int seed,string build)=>
+            next!=null && next.Compatible(stage,seed,build) && (best==null || next.score>best.score);
     }
 
     public sealed partial class SurfRide
@@ -78,10 +88,12 @@ namespace OceanRush
         void AddPose(float t)=>trace.frames.Add(new GhostRun.Frame{t=t,p=Deck.position,q=Deck.rotation});
         void SaveTrace()
         {
-            if(trace==null || previousRun!=null && previousRun.score>=Points)return;
+            if(trace==null || trace.frames.Count==0 || previousRun!=null && previousRun.score>=Points)return;
             if(automated && selected!=0)return;
             trace.score=Points;
             if(trace.frames[trace.frames.Count-1].t<(float)motion.Time) AddPose((float)motion.Time);
+            if(!GhostRun.WorthSaving(trace,previousRun,selected,seed,Application.version))
+            { Debug.LogWarning("Replay not saved: invalid trace"); return; }
             try
             {
                 string path=TracePath;

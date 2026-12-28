@@ -40,8 +40,9 @@ namespace OceanRush
         };
 
         public int Index { get; private set; }
+        public int Direction { get; private set; }
         public float Motion { get; private set; }
-        public float Progress { get; private set; }
+        public float Progress { get; private set; } = 1f;
         public bool Dragging { get; private set; }
         float origin, width=1f, drag;
 
@@ -74,6 +75,7 @@ namespace OceanRush
             Index=Wrap(index);
             Motion=drag=0;
             Progress=1f;
+            Direction=0;
             Dragging=false;
             width=1f;
         }
@@ -95,6 +97,7 @@ namespace OceanRush
             drag=(x-origin)/width;
             Motion=Mathf.Clamp(drag,-1f,1f);
             Progress=1f-Mathf.Clamp01(Mathf.Abs(Motion)/SwipeShare);
+            Direction=Motion>0?-1:Motion<0?1:0;
         }
 
         public bool End()
@@ -102,7 +105,12 @@ namespace OceanRush
             if(!Dragging) return false;
             Dragging=false;
             bool swapped=Mathf.Abs(drag)>=SwipeShare;
-            if(swapped) Index=Wrap(Index+(drag>0?-1:1));
+            if(swapped)
+            {
+                Direction=drag>0?-1:1;
+                Index=Wrap(Index+Direction);
+            }
+            else Direction=0;
             Motion=0;
             drag=0;
             Progress=swapped?0:1f;
@@ -114,6 +122,7 @@ namespace OceanRush
             if(Dragging || dt<=0) return;
             Progress=Mathf.MoveTowards(Progress,1f,SnapRate*dt);
             Motion=Mathf.MoveTowards(Motion,0,SnapRate*dt);
+            if(Progress>=1f) Direction=0;
         }
 
         void Turn(int step)
@@ -122,6 +131,7 @@ namespace OceanRush
             Index=Wrap(Index+step);
             Motion=0;
             Progress=0;
+            Direction=step>0?1:-1;
         }
 
         static int Wrap(int id)

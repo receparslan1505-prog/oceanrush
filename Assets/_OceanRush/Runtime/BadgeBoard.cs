@@ -92,6 +92,7 @@ namespace OceanRush
         }
 
         // Caller supplies the finished ride. RunId is the next unused id; Record still owns incrementing.
+        // BankRun and GoHome can both call this. BadgeLedger.CloseRide records the ride once.
         public static AchievementRun FromRide(AchievementService service,SurfMotion motion,BayRoute route,
             SessionMode mode,int world,int stage)
         {

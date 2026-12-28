@@ -35,7 +35,7 @@ namespace OceanRush
         public static readonly Color32 Water=new Color32(8,36,52,255);
         public static readonly Color32 Gold=new Color32(0xFF,0xCA,0x18,255);
         public static readonly Color32 Coral=new Color32(0xFF,0x49,0x72,255);
-        public static readonly Color32 Stone=new Color32(0xE8,0xD4,0x8A,255);
+        public static readonly Color32 Stone=new Color32(0x7A,0x86,0x8E,255);
 
         public static RouteSketch Build(int world,int stage,float metres=DefaultMetres)
         {

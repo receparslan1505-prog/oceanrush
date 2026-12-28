@@ -60,6 +60,12 @@ namespace OceanRush.Tests
                 else if(Equals(p,RoutePreview.Water)) water=true;
             }
             Assert.IsTrue(gold && coral && stone && water);
+            Assert.AreNotEqual(RoutePreview.Stone,RoutePreview.Gold);
+            Assert.AreNotEqual(RoutePreview.Stone,RoutePreview.Coral);
+            int goldGap=Mathf.Abs(RoutePreview.Stone.r-RoutePreview.Gold.r)+Mathf.Abs(RoutePreview.Stone.g-RoutePreview.Gold.g)+Mathf.Abs(RoutePreview.Stone.b-RoutePreview.Gold.b);
+            int coralGap=Mathf.Abs(RoutePreview.Stone.r-RoutePreview.Coral.r)+Mathf.Abs(RoutePreview.Stone.g-RoutePreview.Coral.g)+Mathf.Abs(RoutePreview.Stone.b-RoutePreview.Coral.b);
+            Assert.Greater(goldGap,180);
+            Assert.Greater(coralGap,120);
             var tex=RoutePreview.Texture(RoutePreview.Build(0,1,360));
             try
             {

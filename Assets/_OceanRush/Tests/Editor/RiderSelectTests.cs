@@ -58,12 +58,29 @@ namespace OceanRush.Tests
         }
 
         [Test]
+        public void StartsSettledAndReportsDirection()
+        {
+            var pick=new RiderSelect();
+            Assert.AreEqual(1f,pick.Progress);
+            Assert.AreEqual(0,pick.Direction);
+            pick.Next();
+            Assert.AreEqual(1,pick.Direction);
+            Assert.AreEqual(0,pick.Progress);
+            pick.Prev();
+            Assert.AreEqual(-1,pick.Direction);
+            for(int i=0;i<40;i++) pick.Step(.05f);
+            Assert.AreEqual(1f,pick.Progress,.001f);
+            Assert.AreEqual(0,pick.Direction);
+        }
+
+        [Test]
         public void PrevNextAndSwipePassTheThresholdThenBlend()
         {
             var pick=new RiderSelect();
             pick.Reset(0);
             Assert.AreEqual(0,pick.Index);
             Assert.AreEqual(1f,pick.Progress);
+            Assert.AreEqual(0,pick.Direction);
             pick.Prev();
             Assert.AreEqual(5,pick.Index);
             Assert.AreEqual(0,pick.Progress);
@@ -83,12 +100,14 @@ namespace OceanRush.Tests
             Assert.IsTrue(pick.End());
             Assert.AreEqual(0,pick.Index);
             Assert.AreEqual(0,pick.Progress);
+            Assert.AreEqual(-1,pick.Direction);
             for(int i=0;i<40;i++) pick.Step(.05f);
             Assert.AreEqual(1f,pick.Progress,.001f);
             pick.Begin(500,1000);
             pick.Move(500-RiderSelect.SwipeShare*1000-10);
             Assert.IsTrue(pick.End());
             Assert.AreEqual(1,pick.Index);
+            Assert.AreEqual(1,pick.Direction);
         }
     }
 }

@@ -91,3 +91,7 @@ Kabul edilen `e3ca52a` üzerine. `SafeBounds.cs` değişmedi. Sahne dosyalarına
 4. **PadAnchor.** `rail` `SafeAreaPanel` çocuğudur. Panel içi `PadAnchor(left)` çentik insetini ikinci kez uygulamaz. İki argümanlı aşırı yük yalnız ekran uzayı yerleşimi içindir.
 5. **FromRide.** `spin` ve `flip` `ControlUse.Spin` / `Flip` döner. `Glow` bu durumlarda da `ActiveGlow` verir; mevcut `skillGlow` kuralı ile aynı.
 6. **Köşe payı.** `TryWithCorner` bütün paneli 36 px içerir. Öneri: panel `TryNormalize` ile kalsın, köşe dairesi yalnız köşedeki öğeye `CornerAnchor` ile uygulansın. Pad'ler köşede değildir; onlara 36 px pay uygulanmaz.
+
+## w04 · 28 Aralık 2026
+
+OR-085, OR-086 ve OR-087 oyuna bağlandı ve kapatıldı. OR-095–098 dünya paletleri bağlanmadı. Ayrıntılar [Report2](Report2.md) içinde.

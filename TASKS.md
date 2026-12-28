@@ -21,7 +21,7 @@ Her görevde sohbet değiştirmeye gerek yok. Tasarım görüşü için ilgili k
 
 ## Çalışma düzeni
 
-- **Sıradaki iş** [OR-084 · Sahilde karakter seçimini geliştir](Docs/AndroidRoadmap.md). S22 erişildiğinde [BUGFIX-020](Docs/Bugfix.md) paralel ilerler. Aşağıdaki sayılar önceki panoya aittir.
+- **Sıradaki iş** [OR-090 · Son hareket tekrarını dene](Docs/AndroidRoadmap.md). S22 erişildiğinde [BUGFIX-020](Docs/Bugfix.md) paralel ilerler. Aşağıdaki sayılar önceki panoya aittir.
 - İlk planda 44/59 tamamlandı (%74,6). Yeni listede 19/20 tamamlandı. Öneriler dahil toplam 63/79 (%79,7). DEV-020, DEMO-011 ve QA-001–003 için cihaz kontrolleri açık.
 - Önkoşullar sağlandığında görevi al. Kabul ölçütünü doğrulamadan kutuyu kapatma.
 - Her oturum sonunda ilgili görev altına tarih, yapılan değişiklik, cihaz veya test sonucu ve varsa engeli ekle. Sonraki adımı README.md içinde güncelle.
@@ -60,3 +60,4 @@ Her görevde sohbet değiştirmeye gerek yok. Tasarım görüşü için ilgili k
 | 28.12.2026 | OR-100, OR-101, OR-112 | Unity EditMode ve Android 17 emülatörü | [436/436, eski hedefler, günlük seri, Gümüş kupa ve tek ödeme](Docs/Challenges/Report.md) · [Yarım tur ve balina görüşü](Docs/Fixes/Report.md) | OR-084 |
 | 28.12.2026 | OR-109, OR-110 hazırlığı | Unity EditMode, APK manifesti, emülatör | [Kaynaklar ve yerel günlük bağlandı, kontrol listesi hazır](Docs/Release/Report2.md) | Sahip kararı ve internet izni denetimi |
 | 28.12.2026 | OR-113 | Python ve Android 17 emülatörü | [9/9 test, w03 APK ile 11/11 adım, dört yeni tur raporu, sıfır çökme ve istisna](Docs/Release/Report2.md) | OR-084 |
+| 28.12.2026 | OR-084–OR-088 ve OR-093 | Unity EditMode ve Android 17 emülatörü | [545/545, sörfçü kartı, ataletli tahta, kariyer haritası, kontroller ve sonuç kamerası](Docs/Menus/Report2.md) · [Uzak ödüller ve 62/62 bölüm denetimi](Docs/Quality/Report.md) · Regresyon 11/11 | OR-090 |

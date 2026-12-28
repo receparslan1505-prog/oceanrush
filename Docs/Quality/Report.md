@@ -102,3 +102,9 @@ Sürücü 0,05 saniyede bir komut verir. Suda altın yıldız hattını izler, d
 ## EditMode · p05
 
 Unity 6000.7.1f1, `OceanRush.Tests.ProjectChecks.RunFromBatch`, `Logs/OceanRush-EditMode.xml` **513/513 geçti**. XML bitiş saati 28.12.2026 10:42:56 UTC (13:42:56 TRT). Günlük `Logs/p05-tests.log`.
+
+## w04 birleştirme sonrası · 28 Aralık 2026
+
+- **OR-088 kapatıldı.** `Builds/OceanRush-w04.apk` emülatörde Sonsuz, Kariyer 01 ve Serbest sürüşte denendi. Uzaktaki altın yıldızlar ile pembe altıgen risk işaretleri renk ve silüetle ayrıldı (`Logs/emu/w04/ride-steer.png`, `f-ride.png`, `lefty.png`).
+- **OR-093 kapatıldı.** Birleştirme sonrası ve son derlemede `StageAuditTests` 62/62 geçti. Son EditMode sonucu 545/545, 28.12.2026 11:11:34 UTC.
+- OR-106, OR-107 ve OR-108 açık kalır.

@@ -11,7 +11,8 @@ namespace OceanRush
         Sprite round,disc,ring;
         RectTransform steeringPad,skillPad,thumb;
         Text tiltLabel,skillLabel,counter,dragTip,moveLabel;
-        Image skillGlow;
+        Image skillGlow,steerFill,steerRing,skillFill,skillRing,thumbFill;
+        ControlUse steerUse=ControlUse.Idle,skillUse=ControlUse.Idle;
         float rotation,dragStart,dragAngle;
         int? dragging;
         Sprite Mask(float radius,bool hollow=false)
@@ -48,17 +49,18 @@ namespace OceanRush
                 var r=RideHud.Box("Pad",parent,margin,margin,1-2*margin,1-2*margin);
                 RideHud.ColorBox(r,tint);var img=r.GetComponent<Image>();img.sprite=sprite;return img;
             }
-            RectTransform Pad(string key)
+            RectTransform Pad(string key,out Image fill,out Image edge)
             {
                 var r=RideHud.Box(key,rail,0,0,0,0);
-                Layer(r,disc,new Color(.015f,.08f,.14f,.26f),0);
-                Layer(r,ring,new Color(.9f,1,1,.54f),0);
+                fill=Layer(r,disc,ControlStyle.IdleFill,0);
+                edge=Layer(r,ring,ControlStyle.IdleRing,0);
                 return r;
             }
-            steeringPad=Pad("Steering");
-            skillPad=Pad("Skills");
-            thumb=Layer(steeringPad,disc,new Color(.8f,1,1,.67f),.34f).rectTransform;
-            skillGlow=Layer(skillPad,disc,new Color(1,.45f,.08f,.15f),.07f);
+            steeringPad=Pad("Steering",out steerFill,out steerRing);
+            skillPad=Pad("Skills",out skillFill,out skillRing);
+            thumbFill=Layer(steeringPad,disc,ControlStyle.IdleThumb,.34f);
+            thumb=thumbFill.rectTransform;
+            skillGlow=Layer(skillPad,disc,ControlStyle.IdleGlow,.07f);
             tiltLabel=Line(steeringPad,"Axis",.16f,.14f,.68f,.72f,new Color(1,1,1,.85f));
             tiltLabel.text="↑\n‹      ›\n↓";
             skillLabel=Line(skillPad,"Trick signals",.09f,.18f,.82f,.64f,Color.white);
@@ -95,16 +97,34 @@ namespace OceanRush
             float radius=Mathf.Min(rail.rect.height*.106f,rail.rect.width*.075f);
             void Place(RectTransform r,bool left)
             {
-                var anchor=new Vector2(left?.105f:.895f,.306f);
+                var anchor=ControlStyle.PadAnchor(left);
                 if(r.anchorMin!=anchor || r.anchorMax!=anchor)r.anchorMin=r.anchorMax=anchor;
                 if(!Mathf.Approximately(r.sizeDelta.x,radius*2))r.sizeDelta=Vector2.one*radius*2;
             }
             Place(steeringPad,!profile.leftHand);Place(skillPad,profile.leftHand);
             thumb.anchoredPosition=action.Stick*radius*.63f;
-            skillGlow.color=action.Boost || action.Grab || action.Spin || action.Flip!=0?
-                new Color(.07f,.94f,.81f,.56f):new Color(.08f,.44f,.53f,.16f);
+            var steer=SteerUse(input.SteeringHeld,action,tubeZone);
+            if(steer!=steerUse)
+            {
+                steerUse=steer;
+                steerFill.color=ControlStyle.Fill(steer);
+                steerRing.color=ControlStyle.Ring(steer);
+                thumbFill.color=ControlStyle.Thumb(steer);
+            }
+            var use=SkillUse(input.SkillHeld,action,tubeZone);
+            if(use!=skillUse)
+            {
+                skillUse=use;
+                skillFill.color=ControlStyle.Fill(use);
+                skillRing.color=ControlStyle.Ring(use);
+                skillGlow.color=ControlStyle.Glow(use);
+            }
             skillLabel.text=motion.Flying?AirPad(motion.Landing,motion.SpinKind,profile.english):L("↑\nHIZ\n↓","↑\nBOOST\n↓");
         }
+        internal static ControlUse SteerUse(bool held,RideCommand action,bool tube)=>
+            ControlStyle.FromRide(false,held || action.Stick.sqrMagnitude>0,false,false,tube);
+        internal static ControlUse SkillUse(bool held,RideCommand action,bool tube)=>
+            ControlStyle.FromRide(false,held,action.Boost,action.Grab,tube,action.Spin,action.Flip!=0);
         internal static string AirPad(Landing l,Trick spinning,bool en)
         {
             bool spun=l.Scored(Trick.Spin) || l.Scored(Trick.Reverse) || spinning==Trick.Spin || spinning==Trick.Reverse;
@@ -119,7 +139,7 @@ namespace OceanRush
         }
         void RotatePreview(bool tap,Vector2 pos)
         {
-            if(page!=Page.Shop || shelf==Category.World){dragging=null;return;}
+            if(page!=Page.Shop || shelf==Category.World){dragging=null;inspect.End();return;}
             var area=Screen.safeArea;
             if(tap && dragging==null && area.Contains(pos) && pos.x<area.xMin+.39f*area.width)
             {
@@ -127,6 +147,7 @@ namespace OceanRush
                 foreach(var t in Touch.activeTouches)
                     if(t.phase==Phase.Began){dragging=t.touchId;break;}
                 dragStart=pos.x;dragAngle=rotation;
+                if(shelf==Category.Board)inspect.Begin(pos.x,area.width);
             }
             if(dragging==null)return;
             float x=dragStart;
@@ -136,18 +157,22 @@ namespace OceanRush
             else foreach(var t in Touch.activeTouches)
                 if(t.touchId==dragging && t.phase!=Phase.Ended && t.phase!=Phase.Canceled)
                 {held=true;x=t.screenPosition.x;}
-            if(!held){dragging=null;return;}
+            if(!held){dragging=null;inspect.End();return;}
+            if(shelf==Category.Board)
+            {
+                // Every held frame, so a resting finger bleeds off the spin.
+                inspect.Move(x,Time.deltaTime);
+                TurnBoard();
+                return;
+            }
             float angle=dragAngle-(x-dragStart)*540/Mathf.Max(1,area.width);
             if(Mathf.Abs(angle-rotation)<.05f)return;
             rotation=angle;
-            if(shelf==Category.Board)TurnBoard();
-            else FrameProduct(false);
+            FrameProduct(false);
         }
         void TurnBoard()
         {
-            Vector3 axis=Quaternion.AngleAxis(17,Vector3.right)*Vector3.up;
-            boardHull.SetPositionAndRotation(Deck.position+Vector3.up*2.15f,
-                Quaternion.AngleAxis(rotation,axis)*Quaternion.LookRotation(axis,Vector3.right+Vector3.forward*.16f));
+            boardHull.SetPositionAndRotation(Deck.position+Vector3.up*2.15f,inspect.Pose());
         }
         void FrameProduct(bool preview)
         {

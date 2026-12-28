@@ -36,7 +36,7 @@ namespace OceanRush
             title=Line(card,"Title",.04f,.742f,.92f,.128f,Color.white);
             caption=Line(card,"Details",.04f,.654f,.92f,.071f,Color.white);
             footer=Line(card,"Note",.04f,.022f,.92f,.06f,Aqua);
-            BuildControls();BuildJet();
+            BuildControls();BuildJet();BuildLinks();
         }
 
         void Button(string label,float x,float y,float w,float h,Action click,bool hot=false)
@@ -73,7 +73,7 @@ namespace OceanRush
 
         void Menu(Page p)
         {
-            rotation=0;dragging=null;
+            rotation=0;dragging=null;ResetLinks();
             page=p; notice="";
             if(p==Page.Career) chapter=(profile.access[profile.world]-1)/5;
             if(p==Page.Shop) item=profile.Selected(shelf);
@@ -102,6 +102,7 @@ namespace OceanRush
             counter.gameObject.SetActive(page==Page.Shop);
             dragTip.transform.parent.gameObject.SetActive(page==Page.Shop && shelf!=Category.World);
             if(page!=Page.Shop)rotation=0;
+            SyncLinks();
             ApplyCollection();
             int total=0;
             foreach(int n in profile.medals) total+=n;
@@ -127,6 +128,7 @@ namespace OceanRush
                 case Page.Wildlife: WildlifeMenu(); break;
                 case Page.Career:
                     PrefetchGhosts();
+                    ShowRouteMap();
                     title.text=WorldName;
                     caption.text=L("Bölümler","Stages")+$"   {chapter*5+1} – {chapter*5+5}   /   20";
                     for(int j=0;j<5;j++)
@@ -198,7 +200,24 @@ namespace OceanRush
             if(notice=="")footer.text=shelf==Category.Board?$"{outlines[item].fins} "+L("yüzgeç","fins"):L("OCEAN RUSH   /   KOLEKSİYON","OCEAN RUSH   /   COLLECTION");
             if(notice=="" && shelf==Category.Rider && item==1)
                 footer.text="Meshy  ·  CC BY 4.0  ·  "+L("Düzenlendi","Adapted");
+            RiderCard riderCard=default;
+            if(shelf==Category.Rider)
+            {
+                riderCard=RiderSelect.Of(item,profile,profile.english);
+                title.text=riderCard.Name;owned=riderCard.Owned;selectedItem=riderCard.Equipped;cost=riderCard.Price;
+            }
+            else if(shelf==Category.Board)
+            {
+                var boardCard=BoardInspect.Of(item,profile,profile.english);
+                title.text=boardCard.Name;owned=boardCard.Owned;selectedItem=boardCard.Equipped;cost=boardCard.Price;
+                ShowBoard(boardCard);
+            }
             caption.text=selectedItem?L("Seçili","Equipped"):owned?L("Koleksiyonda","Owned"):L("Kilitli   •   ","Locked   •   ")+cost+L(" altın"," gold");
+            if(shelf==Category.Rider)
+            {
+                ShowRider(riderCard);
+                if(blending)ApplyBlend();
+            }
             for(int j=0;j<3;j++)
             {
                 var c=(Category)j;
@@ -207,6 +226,7 @@ namespace OceanRush
             }
             void Browse(int step)
             {
+                if(shelf==Category.Rider){BrowseRider(step);return;}
                 int count=Catalog.Names[(int)shelf].Length;
                 item=(item+step+count)%count;notice="";RefreshPanel();
             }
@@ -217,7 +237,7 @@ namespace OceanRush
                 else notice=L("Yetersiz altın","Not enough gold");
                 RefreshPanel();
             },true);
-            Button("×",.84f,.833f,.139f,.143f,GoHome);
+            Button("×",.84f,.833f,.139f,.143f,()=>{ResetLinks();GoHome();});
         }
         void GoHome()
         {

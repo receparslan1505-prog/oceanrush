@@ -45,3 +45,26 @@ store.Save(service);
 ## OR-094 ve ilk geçiş ısınması
 
 Onay listesi [Docs/Approval/Report.md](../Approval/Report.md). `WarmupPlan` bağımsız kuyruk modelidir; `SurfRide` bağlanmadı. Birleştirmede yükleme karelerine `WarmupPlan.Named` işleri `Pump(1)` ile bölünür.
+
+## w04 birleştirme ve bağlantı · 28 Aralık 2026
+
+`eb13378`, `6bd3c1f` ile main'e birleştirildi. Birleştirme sonrası EditMode 539/539 geçti (10:58:56 UTC). Bağlantılar `MenuLinks.cs`, `CareerMenu.cs`, `TouchDeck.cs`, `RideInput.cs` ve `SurfRide.cs` içinde yapıldı. `RiderSelect.cs`, `RoutePreview.cs` ve `BadgeBoard.cs` değiştirilmedi. BadgeBoard, WarmupPlan, WorldTheme, ReplayBuffer, TutorialFlow ve WorldRoutes bağlanmadı.
+
+- **OR-084.** Sörfçü rafı `RiderSelect.Of` kartını kullanır. Kişilik açıklaması ve gömlek rengi başlığın altında, eksik altın fiyat satırında görünür. Sürükleme mevcut döndürme davranışında kaldı; geçiş ok düğmeleriyle yapılır. `SnapRate` tek başına yaklaşık 0,11 s sürdüğü için çağıran taraf `Step` süresini 0,35 ile ölçekler ve geçiş yaklaşık 0,32 s olur. Kart kayarak belirir, sörfçü hafifçe dönerek yerleşir. Sabit kamera açıkken yalnız saydamlık değişir. Kai'nin Meshy atfı altbilgide durur.
+- **OR-085.** Tahta rafı `BoardInspect` kullanır. `Move` basılı her karede, `Step` her mağaza karesinde çağrılır. Tahta açıklaması başlığın altında, uzunluk ve yüzgeç bilgisi eski yerinde durur. Açıklama panelin içine alındı, çünkü tahta önizlemesi sol tarafın tamamını kaplıyor.
+- **OR-086.** Kariyer ekranında sol üstte `RoutePreview.BuildLive` ile üretilen harita gösterilir. Lobide `selected` -1 olduğu ve bölüme dokunmak turu hemen başlattığı için harita, görünen sayfadaki vurgulu bölümü gösterir. Sayfa tamamen açıksa son, tamamen kilitliyse ilk bölüm seçilir. `RoutePreviewCache` tek doku tutar ve bölüm değişince eskisini bırakır. Düğme konumları aynıdır.
+- **OR-087.** `TouchDeck` dolgu, halka, başparmak ve parıltı renklerini `ControlStyle` üzerinden alır. Yerleşim panel içi `PadAnchor(left)` ile yapılır. Renkler yalnız durum değişince yazılır. `SafeAreaPanel` değişmedi. Köşe düğmeleri 2400×1080'de 36 px köşe payının dışında kaldığı ve regresyon konumları korunacağı için `CornerAnchor` ile taşınmadı.
+- **Sonuç kamerası.** `FrameResult` tahtadan kameraya uzanan hattı su yüzeyi ve kırılan tepe ile karşılaştırır. Hat kapalıysa daha açık bir açı seçer ve kamerayı yükseltir. Kamera suyun en az 1,6 m üstünde kalır. Sonuç turu boyunca hesap önbellekte tutulur.
+
+### Doğrulama
+
+EditMode **545/545 geçti**, 28.12.2026 11:11:34 UTC. Yeni testler: `CareerPreviewFollowsTheHighlightedStage`, `RouteMapCacheReusesAndReleasesTextures`, `RiderShortfallIsBilingual`, `TouchDeckReadsControlStyleWithoutAllocating`, `RestingFingerBleedsBoardSpin`, `ResultCameraKeepsTheBoardInSight`. `ReplayParadiseBay070` geçti.
+
+APK `Builds/OceanRush-w04.apk`. İlk derleme `Builds/OceanRush-w04-first-pass.apk` adıyla saklandı; ikinci derlemede gömlek rengi açıklamanın yanına alındı. Emülatör görüntüleri `Logs/emu/w04/` altında. Sörfçü geçişi, döndürme, eksik altın, tahta ataleti, kariyer haritası, sürüş kontrolleri ve solak düzen görüldü. Eksik altın için kayıt geçici olarak 40 altına indirildi ve sonra geri yüklendi. Aynı şampiyona etabında (tohum 235) sonuç kamerası tahtayı gösterdi. `Tools/emulator_regression.py` 11/11 adım, sıfır çökme ve sıfır hata ile geçti.
+
+### Kalanlar
+
+- Kai'nin renk noktası `Catalog.Shirts` değerini gösterir; dokulu Kai modeli koyu gömlek giyer.
+- Kariyer haritası yalnız vurgulu bölümü gösterir. Başka bir bölümün haritası ayrı seçilemez.
+- Sonuç kamerası kaya ve ada engellerini hesaba katmaz. Yakındaki bir ödül kadrajın kenarına girebilir.
+- Fiziksel S22 denenmedi.

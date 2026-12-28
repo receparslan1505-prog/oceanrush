@@ -133,7 +133,7 @@ namespace OceanRush
                 if(touch.phase==UnityEngine.InputSystem.TouchPhase.Began) { tap=true; pos=touch.screenPosition; break; }
             if(HandlePanel(tap,pos))
             {
-                if(LobbySceneMoves(lobby)) LobbyIdle(Time.deltaTime);
+                if(LobbySceneMoves(lobby)) { LinkStep(Time.deltaTime); LobbyIdle(Time.deltaTime); }
                 else if(finished)
                 {
                     if(!motion.Landing.Fallen && FinishCameraActive(finished,lobby,level==null || primary,motion.Flying))
@@ -172,6 +172,8 @@ namespace OceanRush
             float began=Time.realtimeSinceStartup;
             input.Clear();
             waitForRelease=true;
+            resultFramed=false;
+            EndBlend();
             rider.Victory=0;
             FinishSample();
             motion.Reset();
@@ -234,8 +236,14 @@ namespace OceanRush
         public static bool LobbyKeepsRideClosed=>true;
         void FrameResult()
         {
-            var focus=LobbyAim(Deck.position);
-            var eye=LobbyBaseEye(Deck.position,view.aspect,0);
+            var deck=Deck.position;
+            var focus=LobbyAim(deck);
+            if(!resultFramed || resultDeck!=deck || resultTime!=motion.Time || resultAspect!=view.aspect)
+            {
+                resultEye=ResultEye(deck,view.aspect,(float)motion.Time,motion.Profile);
+                resultDeck=deck;resultTime=motion.Time;resultAspect=view.aspect;resultFramed=true;
+            }
+            var eye=resultEye;
             view.nearClipPlane=2.4f;
             view.fieldOfView=42;
             view.transform.SetPositionAndRotation(eye,LobbyBaseRot(eye,focus,view.aspect));
@@ -455,6 +463,7 @@ namespace OceanRush
             Shader.SetGlobalFloat("_RushWorld",0);
             Shader.SetGlobalFloat("_LensWater",0);
             hud?.Dispose();
+            routeMap.Release();
             if(loading)Destroy(loading);
             spill?.Dispose();
             Shader.SetGlobalFloat("_OceanDive",0);

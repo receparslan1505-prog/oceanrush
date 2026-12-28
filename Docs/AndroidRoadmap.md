@@ -2,7 +2,7 @@
 
 27 Aralık 2026 · [Pano](../TASKS.md) · [İndirmeler](AndroidAssets.md) · [Kararlar](Design.md)
 
-**Sıradaki görev OR-084.** [OR-068–083 · Liman, keşif ve numaralar](Harbour/Report.md) · [OR-048–067 · Koleksiyon, canlılar ve kıyılar](Living/Report.md) · [OR-023–047 · Koy, nitro ve sörfçüler](Course/Report.md) · [OR-001 ve OR-002](RideReference/Report.md) · [OR-003–022 ve Unity kontrolleri](Traverse/Report.md). Referans sürüm 0.7.0 (a832ae3). iOS beklemede.
+**Sıradaki görev OR-090.** [OR-084–087 · Menü ve kontroller](Menus/Report2.md) · [OR-068–083 · Liman, keşif ve numaralar](Harbour/Report.md) · [OR-048–067 · Koleksiyon, canlılar ve kıyılar](Living/Report.md) · [OR-023–047 · Koy, nitro ve sörfçüler](Course/Report.md) · [OR-001 ve OR-002](RideReference/Report.md) · [OR-003–022 ve Unity kontrolleri](Traverse/Report.md). Referans sürüm 0.7.0 (a832ae3). iOS beklemede.
 
 Kesin kararlar dinamik kamera, dalgadan bağımsız rota seçimi ve gerçekçi görünümle eğlenceli güçler. Sayılar, kombo eşikleri ve içerik adetleri öneridir. Tam açık dünya şimdilik kapsam dışı. Eski görevlerde mevcut olan özellikleri önce denetle ve yalnız eksikleri geliştir.
 
@@ -119,11 +119,11 @@ Her aşamada oyun içi kayıt, test sonucu ve Android deneme APK'sı hazırla. S
 ## 9. Menüler ve öğretim
 
 - [x] **OR-083** Hareketli ana menü oluştur
-- [ ] **OR-084** Sahilde karakter seçimini geliştir
-- [ ] **OR-085** Tahta inceleme ve döndürme ekle
-- [ ] **OR-086** Harita önizlemesini gerçek rotadan üret
-- [ ] **OR-087** Yarı saydam kontrolleri ve güvenli alanı düzenle
-- [ ] **OR-088** Yıldız ve altınların uzaktan ayırt edilmesini sağla
+- [x] **OR-084** Sahilde karakter seçimini geliştir · [Menü bağlantıları](Menus/Report2.md)
+- [x] **OR-085** Tahta inceleme ve döndürme ekle · [Menü bağlantıları](Menus/Report2.md)
+- [x] **OR-086** Harita önizlemesini gerçek rotadan üret · [Menü bağlantıları](Menus/Report2.md)
+- [x] **OR-087** Yarı saydam kontrolleri ve güvenli alanı düzenle · [Menü bağlantıları](Menus/Report2.md)
+- [x] **OR-088** Yıldız ve altınların uzaktan ayırt edilmesini sağla · [Kalite raporu](Quality/Report.md)
 - [x] **OR-089** Sonuç ekranında iniş açısı ve kayıp nedenini göster · [FIX-05 doğrulaması](Fixes/Report.md)
 - [ ] **OR-090** Son hareket tekrarını dene
 - [ ] **OR-091** Rozetler ve kişisel rekorları göster
@@ -131,7 +131,7 @@ Her aşamada oyun içi kayıt, test sonucu ve Android deneme APK'sı hazırla. S
 
 ## 10. İçerik ve Android doğrulaması
 
-- [ ] **OR-093** Mevcut 20 bölümün yeni rotalara uyumunu denetle
+- [x] **OR-093** Mevcut 20 bölümün yeni rotalara uyumunu denetle · [Kalite raporu](Quality/Report.md)
 - [ ] **OR-094** Paradise Bay için kalite onayı al
 - [ ] **OR-095** Sunset Coast rotalarını oluştur
 - [ ] **OR-096** Coral Kingdom rotalarını oluştur

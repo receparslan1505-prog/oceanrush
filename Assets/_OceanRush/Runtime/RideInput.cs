@@ -29,6 +29,8 @@ namespace OceanRush
         public RectTransform NitroButton;
         private bool fire;
         private int? left, right;
+        public bool SteeringHeld=>left.HasValue;
+        public bool SkillHeld=>right.HasValue;
         private Vector2 origin, stick;
         private bool release;
         private float startY,startX;

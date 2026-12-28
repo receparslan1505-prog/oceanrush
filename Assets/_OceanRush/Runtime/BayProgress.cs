@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using UnityEngine;
 
 namespace OceanRush
@@ -75,13 +76,32 @@ namespace OceanRush
         public BaySave Load() => Read(path) ?? Read(path+".tmp") ?? Read(path+".bak") ?? BaySave.Fresh();
         public void Save(BaySave state)
         {
-            string tmp=path+".tmp";
-            File.WriteAllText(tmp,JsonUtility.ToJson(state));
+            string tmp=path+".tmp",bak=path+".bak",gate=path+".lock";
+            using var hold=new FileStream(gate,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+            DurableWrite(tmp,JsonUtility.ToJson(state));
             if(Read(tmp)==null) throw new InvalidDataException("Invalid profile");
-            if(Read(path)!=null) File.Copy(path,path+".bak",true);
-            if(File.Exists(path)) File.Delete(path);
-            File.Move(tmp,path);
-            if(!File.Exists(path+".bak")) File.Copy(path,path+".bak");
+            if(File.Exists(path))
+            {
+                // Only a readable profile may replace the backup.
+                bool valid=Read(path)!=null;
+                try { File.Replace(tmp,path,valid?bak:null); }
+                catch(Exception ex) when (ex is IOException || ex is NotSupportedException || ex is UnauthorizedAccessException)
+                {
+                    if(valid && Read(path)!=null) File.Copy(path,bak,true);
+                    if(File.Exists(path)) File.Delete(path);
+                    File.Move(tmp,path);
+                }
+            }
+            else File.Move(tmp,path);
+            if(!File.Exists(bak)) File.Copy(path,bak);
+        }
+        static void DurableWrite(string file,string json)
+        {
+            using var stream=new FileStream(file,FileMode.Create,FileAccess.Write,FileShare.None);
+            using var writer=new StreamWriter(stream,new UTF8Encoding(false));
+            writer.Write(json);
+            writer.Flush();
+            stream.Flush(true);
         }
     }
 
@@ -120,8 +140,12 @@ namespace OceanRush
         {
             "jump"=>m.Jumps, "land"=>m.Landing.Landings,"trick"=>m.Landing.Tricks,
             "combo"=>m.Landing.BestCombo,"score"=>Points(m),"flip"=>m.Landing.Flips,"clean"=>m.Landing.Clean,
-            "turn"=>m.Turned?1:0,"stars"=>Stars,"distance"=>(int)m.Distance,
+            "turn"=>m.Turned || m.Profile.Traverse && TraverseTurn(m.Skills)?1:0,"stars"=>Stars,"distance"=>(int)m.Distance,
             _=>throw new ArgumentException(kind)
         };
+        // SurfMotion.Turned is tracked only on the classic line; the new lines keep their water turns in Skills.
+        static bool TraverseTurn(WaterSkills s)=>
+            s.Used(SurfaceMove.Carve) || s.Used(SurfaceMove.BottomTurn) || s.Used(SurfaceMove.Cutback) ||
+            s.Used(SurfaceMove.Snap) || s.Used(SurfaceMove.Reentry);
     }
 }

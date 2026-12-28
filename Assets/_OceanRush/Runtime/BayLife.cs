@@ -1,11 +1,14 @@
 using UnityEngine;
-using System.Collections.Generic;
 
 namespace OceanRush
 {
     public sealed partial class SurfRide
     {
         readonly Transform[] stars=new Transform[12],fish=new Transform[8],fins=new Transform[2];
+        readonly MeshRenderer[] starShade=new MeshRenderer[12];
+        readonly bool[] starFar=new bool[12];
+        readonly Material[] starPaint=new Material[4];
+        Material StarPaint(bool gold,bool far)=>starPaint[(gold?0:2)+(far?1:0)];
         readonly Vector3[] shoal=new Vector3[8];
         readonly Transform[] islands=new Transform[4];
 
@@ -17,28 +20,19 @@ namespace OceanRush
         }
         void BuildBay()
         {
-            var mesh=new Mesh { name="Faceted star" };
-            owned.Add(mesh);
-            var verts=new List<Vector3>();
-            var tris=new List<int>();
-            Vector3 Point(int i)
-            {
-                float a=i*Mathf.PI*.2f;
-                return new Vector3(Mathf.Sin(a),Mathf.Cos(a),0)*(i%2==0?.48f:.23f);
-            }
-            for(int i=0;i<10;i++)
-            for(int s=-1;s<=1;s+=2)
-            {
-                int k=verts.Count;
-                verts.Add(Vector3.forward*(.145f*s)); verts.Add(Point(i)); verts.Add(Point(i+s));
-                tris.Add(k); tris.Add(k+2); tris.Add(k+1);
-            }
-            mesh.SetVertices(verts);mesh.SetTriangles(tris,0);mesh.RecalculateNormals();
+            var gold=CollectibleMark.BuildGold();
+            var risk=CollectibleMark.BuildRisk();
+            owned.Add(gold);owned.Add(risk);
+            starPaint[0]=Paint(CollectibleMark.GoldNear);starPaint[1]=Paint(CollectibleMark.GoldFar);
+            starPaint[2]=Paint(CollectibleMark.RiskNear);starPaint[3]=Paint(CollectibleMark.RiskFar);
             for(int i=0;i<stars.Length;i++)
             {
-                var t=stars[i]=Group(i%2==0?"Gold star":"Coral star",transform);
-                t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-                t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=Paint(i%2==0?"FFCA18":"FF4972");
+                bool prize=CollectibleMark.Gold(i);
+                var t=stars[i]=Group(prize?"Gold star":"Coral star",transform);
+                t.gameObject.AddComponent<MeshFilter>().sharedMesh=prize?gold:risk;
+                starShade[i]=t.gameObject.AddComponent<MeshRenderer>();
+                starFar[i]=false;
+                starShade[i].sharedMaterial=StarPaint(prize,false);
             }
             BuildLife();
             for(int i=0;i<islands.Length;i++)
@@ -80,6 +74,15 @@ namespace OceanRush
                 float px=route.X(id,i%2!=0),pz=id*BayRoute.Gap;
                 star.position=new Vector3(px,Swell.Surface(px,pz,t,motion.Profile)+1.05f+.14f*Mathf.Sin(t*3+i),pz);
                 star.rotation=Quaternion.Euler(0,154+36*Mathf.Sin(t*3+id),9*Mathf.Cos(id+t*2));
+                bool prize=CollectibleMark.Gold(i);
+                float dist=new Vector2(px-x,pz-z).magnitude;
+                star.localScale=Vector3.one*CollectibleMark.Scale(prize,dist);
+                bool far=CollectibleMark.Far(dist);
+                if(starFar[i]!=far)
+                {
+                    starFar[i]=far;
+                    starShade[i].sharedMaterial=StarPaint(prize,far);
+                }
             }
             LifeStep(dt,x,z,t);
         }

@@ -53,7 +53,22 @@ namespace OceanRush
                 memoryPeak=System.Math.Max(memoryPeak,UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong());
                 sampleAt=elapsed+1;
             }
+            if(frames==1 || frames%45==0) SyncQualityTier();
             if(elapsed>=1800) FinishSample();
+        }
+        QualityHold qualityHold;
+        float qualityAt;
+        public void SyncQualityTier()
+        {
+            if(profile==null) return;
+            // The 30 FPS eco cap would otherwise read as a slow device.
+            int frameMs=frames>=90 && !profile.eco?Percentile95():0;
+            float since=Mathf.Max(0,elapsed-qualityAt);
+            qualityAt=elapsed;
+            var band=qualityHold.Update(QualityTier.Device,frameMs,since);
+            QualityTier.Remember(profile.eco,band);
+            if(!Application.isMobilePlatform) return;
+            waterQuality=QualityTier.WaterQuality(profile.eco,band);
         }
         void FinishSample()
         {
@@ -67,6 +82,7 @@ namespace OceanRush
                     $"p95 (ms, capped at 500): {Percentile95()} / over budget +1ms: {lateFrames} / initial battery: {initialTemp}\n"+
                     $"{lastRun}\nKare: {frames} / 33,34 ms üzeri: {slow} / En uzun: {peak*1000:F1} ms\n"+
                     $"Unity peak {memoryPeak/1048576f:F1} MiB / battery {battery} / menu ready {startup:F2}s / target {Application.targetFrameRate} FPS\n"+
+                    $"quality {QualityTier.Last} / water {waterQuality} / user eco {profile.eco}\n"+
                     $"Geçiş hazırlığı: {transition*1000:F1} ms / en uzun kare anı: {peakAt:F2} s\n"+
                     $"Ses katmanları: {(layersFailed?"hata":layerWorld>=0?AudioSynth.Theme(layerWorld).Name:"hazırlanıyor")} / menü {(menuLayer && menuLayer.clip?"var":"yok")} / ipucu {(cueClips!=null?"var":"yok")}\n"+
                     RunTally.Report(motion);
@@ -78,7 +94,7 @@ namespace OceanRush
                 }
                 catch(IOException e) { Debug.LogWarning(e.Message); }
             }
-            elapsed=peak=sampleAt=0;memoryPeak=0;frames=slow=lateFrames=0;
+            elapsed=peak=sampleAt=qualityAt=0;memoryPeak=0;frames=slow=lateFrames=0;
             System.Array.Clear(frameTimes,0,frameTimes.Length);
         }
     }

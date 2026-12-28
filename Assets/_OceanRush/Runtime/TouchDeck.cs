@@ -176,6 +176,17 @@ namespace OceanRush
         }
         void FrameProduct(bool preview)
         {
+            if(MayaPortrait)
+            {
+                float t=profile.reducedMotion?0:lobbyTime;
+                rider.Maya.LobbyPose(t);
+                var portrait=MayaPortraitCamera(new Pose(Deck.position,Deck.rotation),view.aspect,rotation,t,page==Page.Shop);
+                view.nearClipPlane=2.4f;
+                view.fieldOfView=MayaPortraitFov;
+                view.transform.SetPositionAndRotation(portrait.position,portrait.rotation);
+                sky.position=portrait.position;
+                return;
+            }
             var aim=LobbyPageAim(preview,Deck.position,boardHull.position);
             var eye=LobbyPageBaseEye(preview,Deck.position,boardHull.position,view.aspect,rotation);
             // The upright board preview sits closer than the rider.

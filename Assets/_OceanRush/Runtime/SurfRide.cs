@@ -249,6 +249,23 @@ namespace OceanRush
             view.transform.SetPositionAndRotation(eye,LobbyBaseRot(eye,focus,view.aspect));
             sky.position=eye;
         }
+        bool MayaPortrait=>lobby && displayedRider==0 && (page==Page.Bay || page==Page.Shop && shelf==Category.Rider);
+        internal const float MayaPortraitFov=28.5f;
+
+        // Rebuild from the board pose, never from the previous camera. Frame the
+        // left 40% of the screen and leave space under the feet for the drag hint.
+        internal static Pose MayaPortraitCamera(Pose deck,float aspect,float yaw,float time,bool shop)
+        {
+            float fit=Mathf.Max(1,1.6f/Mathf.Max(.01f,aspect));
+            float distance=(shop?4.44f:4.26f)*fit;
+            var aim=deck.position+deck.rotation*new Vector3(0,shop?.735f:.81f,0);
+            var offset=Quaternion.Euler(0,yaw,0)*new Vector3(.765f,.218f,.606f).normalized;
+            var baseEye=aim+deck.rotation*offset*distance;
+            float angle=Mathf.Atan(.60f*aspect*Mathf.Tan(.5f*MayaPortraitFov*Mathf.Deg2Rad))*Mathf.Rad2Deg;
+            var look=deck.rotation*Quaternion.LookRotation(-offset)*Quaternion.Euler(0,angle,0);
+            return new Pose(baseEye+look*(LobbySway(time)*.28f),look);
+        }
+
         float lobbyTime;
         void LobbyIdle(float dt)
         {
@@ -268,6 +285,7 @@ namespace OceanRush
                 water.SetVector("_Rider",new Vector4(x,z,t,0));
             }
             ApplyCollection();
+            if(MayaPortrait)return; // FrameProduct already applied the portrait and its sway.
             bool preview=page==Page.Shop && shelf==Category.Board && lobby;
             var board=boardHull!=null?boardHull.position:Deck.position;
             var aim=LobbyPageAim(preview,Deck.position,board);

@@ -84,5 +84,69 @@ namespace OceanRush.Tests
             foreach(var v in snapshot.vertices)distance=Mathf.Min(distance,Vector3.Distance(v,target));
             Assert.Less(distance,.045f);
         }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PortraitKeepsMayaInsideTheLeftPane(bool shop)
+        {
+            // Project the actual skin, including the bun and toes, into the lobby layout.
+            float scale=.5f/Mathf.Tan(SurfRide.MayaPortraitFov*.5f*Mathf.Deg2Rad);
+            foreach(float time in new[]{0f,1f,3f,4f})
+            {
+                var deck=Swell.Board(Vector3.zero,0,time);
+                pose.Maya.LobbyPose(time);
+                skin.BakeMesh(snapshot);
+                var vertices=snapshot.vertices;
+                foreach(float aspect in new[]{4f/3,16f/9,20f/9})
+                for(int yaw=0;yaw<(shop?360:1);yaw+=45)
+                {
+                    var camera=SurfRide.MayaPortraitCamera(deck,aspect,yaw,time,shop);
+                    var rotation=Quaternion.Inverse(camera.rotation);
+                    var min=Vector2.one;
+                    var max=Vector2.zero;
+                    foreach(var vertex in vertices)
+                    {
+                        var p=rotation*(deck.position+deck.rotation*vertex-camera.position);
+                        var screen=new Vector2(.5f+scale*p.x/(aspect*p.z),.5f+scale*p.y/p.z);
+                        min=Vector2.Min(min,screen);
+                        max=Vector2.Max(max,screen);
+                    }
+                    Assert.Greater(min.x,0);
+                    Assert.Less(max.x,.40f);
+                    Assert.Greater(min.y,shop?.10f:0);
+                    Assert.Less(max.y,1);
+                    // Judge portrait size at its opening angle. The full orbit
+                    // checks for clipping even when the stance is foreshortened.
+                    if(yaw==0)Assert.Greater(max.y-min.y,aspect<1.6f?.6f:.70f);
+                }
+            }
+        }
+
+        [Test]
+        public void PortraitKeepsArmsCloseAndReleasesThemForRiding()
+        {
+            pose.Update(default,0,0);
+            var bones=skin.bones;
+            var riding=bones[9].localPosition;
+            foreach(float time in new[]{0f,1f,3f,4f})
+            {
+                pose.Maya.LobbyPose(time);
+                foreach(int shoulder in new[]{7,14})
+                {
+                    var arm=bones[shoulder+1].localPosition-bones[shoulder].localPosition;
+                    Assert.Less(arm.y,-.18f);
+                    Assert.Less(Mathf.Abs(arm.z),.16f);
+                    Assert.Less(Mathf.Abs(bones[shoulder+2].localPosition.z),.36f);
+                }
+                skin.BakeMesh(snapshot);
+                float rear=10,front=10;
+                foreach(var v in snapshot.vertices)
+                    if(v.z<0)rear=Mathf.Min(rear,v.y);else front=Mathf.Min(front,v.y);
+                Assert.AreEqual(.068f,rear,.001f);
+                Assert.AreEqual(.068f,front,.001f);
+            }
+            pose.Update(default,0,0);
+            Assert.AreEqual(riding,bones[9].localPosition);
+        }
     }
 }

@@ -63,6 +63,59 @@ namespace OceanRush
 
         void Place(int i,Vector3 p,Quaternion q)=>joints[i].SetLocalPositionAndRotation(p,q);
 
+        Vector3 Ankle(int side)
+        {
+            var foot=feet[side];
+            return foot.localPosition+foot.localRotation*new Vector3(-.065f,.042f,0);
+        }
+
+        void Leg(int k,Vector3 hip,Vector3 ankle,Vector3 pole,Quaternion foot)
+        {
+            var knee=KaiRig.Bend(hip,ankle,pole,.38f,.38f);
+            Place(k,hip,Quaternion.FromToRotation(Vector3.down,knee-hip));
+            Place(k+1,knee,Quaternion.FromToRotation(Vector3.down,ankle-knee));
+            Place(k+2,ankle,foot);
+        }
+
+        void Arm(int k,int s,Vector3 shoulder,Vector3 elbow,Vector3 wrist,Quaternion palm,float curl)
+        {
+            var axis=Vector3.forward*s;
+            Place(k+3,shoulder,Quaternion.FromToRotation(axis,elbow-shoulder));
+            Place(k+4,elbow,Quaternion.FromToRotation(axis,wrist-elbow));
+            Place(k+5,wrist,palm);
+            Place(k+6,wrist+palm*(bind[k+6]-bind[k+5]),palm*Quaternion.Euler(s*curl,0,0));
+        }
+
+        // A compact stance for the portrait. Both elbows stay beside the ribs.
+        // Keep the gaze on the initial view so a shop drag can reveal the profile.
+        internal void LobbyPose(float time)
+        {
+            float shift=Mathf.Sin(time*1.45f),breath=Mathf.Sin(time*2.2f);
+            var pelvis=new Vector3(-.105f,.746f+.009f*breath,-.064f+.023f*shift);
+            var hips=Quaternion.Euler(0,-10,0);
+            var spine=Quaternion.FromToRotation(Vector3.up,new Vector3(.30f,.96f,.19f+.05f*shift))*
+                Quaternion.Euler(0,-24-3*shift,0);
+            var neck=pelvis+spine*bind[2];
+            var skull=neck+new Vector3(.028f,.095f,.02f);
+            Place(0,pelvis,hips);
+            Place(1,pelvis,spine);
+            Place(2,neck,Quaternion.FromToRotation(Vector3.up,skull-neck));
+            Place(3,skull,Quaternion.Euler(-4+2*shift,-38+2*shift,6+breath));
+            for(int i=0;i<2;i++)
+            {
+                int k=4+7*i,s=2*i-1;
+                Leg(k,pelvis+hips*bind[k],Ankle(i),new Vector3(1,0,i==0?-.08f:.78f),feet[i].localRotation);
+                var shoulder=pelvis+spine*bind[k+3];
+                var wrist=pelvis+(i==0?new Vector3(.31f,-.104f,-.18f):
+                    new Vector3(.375f,.20f+.018f*breath,.365f+.018f*shift));
+                var pole=i==0?new Vector3(-1,-.2f,-.44f):new Vector3(-.48f,-1,.31f);
+                var direction=i==0?new Vector3(.36f,-1,.08f):new Vector3(1,.09f,-.08f);
+                var palm=Quaternion.FromToRotation(Vector3.forward*s,direction)*
+                    Quaternion.Euler(0,0,i==0?-55:-24);
+                Arm(k,s,shoulder,KaiRig.Bend(shoulder,wrist,pole,.26f,.26f),wrist,palm,i==0?8:0);
+            }
+        }
+
         public void Pose(SurfMotion m,Vector3 pelvis,Vector3 collar,Transform head,Transform[] shin,
             Transform[] hands,float crouch,float lean,float fall,float victory)
         {
@@ -79,16 +132,12 @@ namespace OceanRush
             {
                 int k=4+7*i,s=2*i-1;
                 var hip=pelvis+hips*bind[k];
-                var foot=feet[i];
-                var ankle=foot.localPosition+foot.localRotation*new Vector3(-.065f,.042f,0);
+                var ankle=Ankle(i);
                 var kneeGuide=shin[i].localPosition+shin[i].localRotation*(Vector3.up*shin[i].localScale.y);
                 var pole=kneeGuide-(hip+ankle)*.5f;
                 // Open the leading knee to clear the ribcage in the toe-side tuck.
                 if(i==1 && m.Grabbing && !m.HeelSide)pole=new Vector3(.1f,0,.65f);
-                var knee=KaiRig.Bend(hip,ankle,pole,.38f,.38f);
-                Place(k,hip,Quaternion.FromToRotation(Vector3.down,knee-hip));
-                Place(k+1,knee,Quaternion.FromToRotation(Vector3.down,ankle-knee));
-                Place(k+2,ankle,foot.localRotation);
+                Leg(k,hip,ankle,pole,feet[i].localRotation);
 
                 // Keep the back hand low and the leading elbow soft. Blend out
                 // the offset during salutes and falls. A grab pins the fingertips.
@@ -103,12 +152,9 @@ namespace OceanRush
                 var elbow=KaiRig.Bend(shoulder,wrist,grab?new Vector3(.62f*s,0,s):
                     new Vector3(-.53f,-1,.35f*s),.26f,.26f);
                 var axis=Vector3.forward*s;
-                Place(k+3,shoulder,Quaternion.FromToRotation(axis,elbow-shoulder));
-                Place(k+4,elbow,Quaternion.FromToRotation(axis,wrist-elbow));
                 var direction=grab?Vector3.down:((wrist-elbow).normalized+Vector3.down*.28f).normalized;
                 var palm=Quaternion.FromToRotation(axis,direction)*Quaternion.Euler(0,0,grab?0:-17);
-                Place(k+5,wrist,palm);
-                Place(k+6,wrist+palm*(bind[k+6]-bind[k+5]),palm*Quaternion.Euler(grab?s*28:0,0,0));
+                Arm(k,s,shoulder,elbow,wrist,palm,grab?28:0);
             }
         }
     }

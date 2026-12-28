@@ -77,6 +77,40 @@ namespace OceanRush.Tests
             Assert.Throws<ArgumentOutOfRangeException>(()=>RoutePreview.Build(0,20));
         }
 
+        [Test]
+        public void BuildLiveUsesBayCatalogWorldAndNotWorldRoutes()
+        {
+            var live=BayCatalog.Read();
+            var paradise=RoutePreview.BuildLive(live[0],0);
+            var built=RoutePreview.Build(0,0);
+            Assert.AreEqual(0,paradise.World);
+            Assert.AreEqual(built.Marks.Length,paradise.Marks.Length);
+            Assert.AreEqual(built.Marks[0].Position.x,paradise.Marks[0].Position.x,.0001f);
+            var sunset=RoutePreview.BuildLive(live[20],1);
+            var route=new BayRoute{Seed=live[20].seed,Width=live[20].width,World=1};
+            Assert.AreEqual(1,sunset.World);
+            Assert.AreEqual(route.X(1,false),sunset.Marks[0].Position.x,.0001f);
+            foreach(var mark in sunset.Marks) Assert.AreNotEqual(RouteMarkKind.Rock,mark.Kind);
+            var candidate=WorldRoutes.Read().worlds[0];
+            Assert.AreNotEqual(candidate.levels[0].seed,live[20].seed);
+            Assert.AreNotEqual(candidate.Route(0).X(1,false),sunset.Marks[0].Position.x);
+            Assert.Throws<ArgumentNullException>(()=>RoutePreview.BuildLive(null,0));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>RoutePreview.BuildLive(live[0],3));
+        }
+
+        [Test]
+        public void RasterDrawsALineBetweenStars()
+        {
+            var sketch=new RouteSketch(0,0,720,new[]{
+                new RouteMark(new Vector2(-6,18),RouteMarkKind.Star),
+                new RouteMark(new Vector2(6,700),RouteMarkKind.Star)
+            });
+            var pix=RoutePreview.Raster(sketch);
+            int gold=0;
+            foreach(var p in pix) if(Equals(p,RoutePreview.Gold)) gold++;
+            Assert.Greater(gold,2);
+        }
+
         static bool Equals(Color32 a,Color32 b)=>a.r==b.r && a.g==b.g && a.b==b.b && a.a==b.a;
     }
 }

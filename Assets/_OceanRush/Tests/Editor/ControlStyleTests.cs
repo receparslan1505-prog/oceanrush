@@ -20,7 +20,11 @@ namespace OceanRush.Tests
             Assert.AreEqual(0,ControlStyle.Alpha(ControlUse.Hidden));
             Assert.AreEqual(ControlUse.Boost,ControlStyle.FromRide(false,true,true,false,true));
             Assert.AreEqual(ControlUse.Tube,ControlStyle.FromRide(false,false,false,false,true));
+            Assert.AreEqual(ControlUse.Spin,ControlStyle.FromRide(false,true,false,false,false,true,false));
+            Assert.AreEqual(ControlUse.Flip,ControlStyle.FromRide(false,false,false,false,true,false,true));
             Assert.AreEqual(ControlStyle.ActiveGlow,ControlStyle.Glow(ControlUse.Boost));
+            Assert.AreEqual(ControlStyle.ActiveGlow,ControlStyle.Glow(ControlUse.Spin));
+            Assert.AreEqual(ControlStyle.ActiveGlow,ControlStyle.Glow(ControlUse.Flip));
             Assert.AreEqual(ControlStyle.IdleGlow,ControlStyle.Glow(ControlUse.Idle));
         }
 
@@ -57,6 +61,24 @@ namespace OceanRush.Tests
             Assert.Greater(left.x,ControlStyle.PadX);
             Assert.GreaterOrEqual(left.x,bounds.Left+ControlStyle.PadClear-.0001f);
             Assert.IsFalse(SafeBounds.TryWithCorner(notch,0,1080,36,out _));
+        }
+
+        [Test]
+        public void InPanelPadAnchorSkipsScreenBoundsAndCornerStaysOnTheCorner()
+        {
+            Assert.IsTrue(SafeBounds.TryNormalize(2400,1080,240,0,2160,1080,out var notch));
+            var local=ControlStyle.PadAnchor(true);
+            Assert.AreEqual(ControlStyle.PadX,local.x,.0001f);
+            Assert.AreEqual(ControlStyle.PadY,local.y,.0001f);
+            var screen=ControlStyle.PadAnchor(true,notch);
+            Assert.Greater(screen.x,local.x);
+            var close=ControlStyle.CornerAnchor(false,true,notch,2400,1080,ControlStyle.DefaultCorner);
+            Assert.AreEqual(notch.Right,close.x,.0001f);
+            Assert.AreEqual(1f-36f/1080f,close.y,.0001f);
+            Assert.IsTrue(SafeBounds.TryNormalize(2400,1080,0,0,2400,1080,out var full));
+            var open=ControlStyle.CornerAnchor(true,false,full,2400,1080,36);
+            Assert.AreEqual(36f/2400f,open.x,.0001f);
+            Assert.AreEqual(36f/1080f,open.y,.0001f);
         }
     }
 }

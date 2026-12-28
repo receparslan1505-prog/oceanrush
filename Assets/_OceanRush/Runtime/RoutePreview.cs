@@ -35,7 +35,7 @@ namespace OceanRush
         public static readonly Color32 Water=new Color32(8,36,52,255);
         public static readonly Color32 Gold=new Color32(0xFF,0xCA,0x18,255);
         public static readonly Color32 Coral=new Color32(0xFF,0x49,0x72,255);
-        public static readonly Color32 Stone=new Color32(0x2A,0x28,0x24,255);
+        public static readonly Color32 Stone=new Color32(0xE8,0xD4,0x8A,255);
 
         public static RouteSketch Build(int world,int stage,float metres=DefaultMetres)
         {
@@ -55,6 +55,16 @@ namespace OceanRush
                 route=set.Route(stage);
             }
             return new RouteSketch(world,stage,metres,Sample(route,set,stage,metres));
+        }
+
+        // Live career still plays BayCatalog's 60 stages with profile.world, not WorldRoutes.
+        public static RouteSketch BuildLive(BayLevel level,int world,float metres=DefaultMetres)
+        {
+            if(level==null) throw new ArgumentNullException(nameof(level));
+            if(world<0 || world>=Catalog.Names[2].Length) throw new ArgumentOutOfRangeException(nameof(world));
+            metres=Mathf.Max(BayRoute.Gap,metres);
+            var route=new BayRoute{Seed=level.seed,Width=level.width,World=world};
+            return new RouteSketch(world,-1,metres,Sample(route,null,0,metres));
         }
 
         public static RouteMark[] Sample(BayRoute route,WorldRouteSet set,int stage,float metres)
@@ -84,13 +94,28 @@ namespace OceanRush
             for(int i=0;i<pix.Length;i++) pix[i]=Water;
             if(sketch.Marks==null) return pix;
             float metres=Mathf.Max(BayRoute.Gap,sketch.Metres);
+            int MapU(float x)=>Mathf.Clamp(Mathf.RoundToInt((x/SurfMotion.Limit*.5f+.5f)*(Width-5))+2,1,Width-2);
+            int MapV(float y)=>Mathf.Clamp(Mathf.RoundToInt(y/metres*(Height-3))+1,1,Height-2);
+            Vector2Int? lastStar=null,lastRisk=null;
             foreach(var mark in sketch.Marks)
             {
-                int u=Mathf.Clamp(Mathf.RoundToInt((mark.Position.x/SurfMotion.Limit*.5f+.5f)*(Width-5))+2,1,Width-2);
-                int v=Mathf.Clamp(Mathf.RoundToInt(mark.Position.y/metres*(Height-3))+1,1,Height-2);
+                int u=MapU(mark.Position.x),v=MapV(mark.Position.y);
+                if(mark.Kind==RouteMarkKind.Star)
+                {
+                    if(lastStar.HasValue) Trace(pix,lastStar.Value.x,lastStar.Value.y,u,v,Gold);
+                    lastStar=new Vector2Int(u,v);
+                }
+                else if(mark.Kind==RouteMarkKind.Risk)
+                {
+                    if(lastRisk.HasValue) Trace(pix,lastRisk.Value.x,lastRisk.Value.y,u,v,Coral);
+                    lastRisk=new Vector2Int(u,v);
+                }
+            }
+            foreach(var mark in sketch.Marks)
+            {
+                int u=MapU(mark.Position.x),v=MapV(mark.Position.y);
                 var tint=mark.Kind==RouteMarkKind.Star?Gold:mark.Kind==RouteMarkKind.Risk?Coral:Stone;
-                int r=mark.Kind==RouteMarkKind.Rock?1:0;
-                Stamp(pix,u,v,r,tint);
+                Stamp(pix,u,v,mark.Kind==RouteMarkKind.Rock?1:0,tint);
             }
             return pix;
         }
@@ -108,6 +133,20 @@ namespace OceanRush
             for(int y=v-radius;y<=v+radius;y++)
             for(int x=u-radius;x<=u+radius;x++)
             {
+                if((uint)x>=Width || (uint)y>=Height) continue;
+                pix[y*Width+x]=tint;
+            }
+        }
+
+        static void Trace(Color32[] pix,int x0,int y0,int x1,int y1,Color32 tint)
+        {
+            int steps=Mathf.Max(Mathf.Abs(x1-x0),Mathf.Abs(y1-y0));
+            if(steps<=0) return;
+            for(int i=0;i<=steps;i++)
+            {
+                float t=i/(float)steps;
+                int x=Mathf.RoundToInt(Mathf.Lerp(x0,x1,t));
+                int y=Mathf.RoundToInt(Mathf.Lerp(y0,y1,t));
                 if((uint)x>=Width || (uint)y>=Height) continue;
                 pix[y*Width+x]=tint;
             }

@@ -20,6 +20,8 @@ namespace OceanRush
         public const float DragDegreesPerWidth=540f;
         public const float Damping=2.8f;
         public const float StopSpeed=4f;
+        public const float MaxSpeed=720f;
+        public const float VelocitySmooth=10f;
         public const int Count=12;
         static readonly string[] BlurbTr={
             "Turunç kısa tahta, üç yüzgeçle çevik dönüş.",
@@ -85,7 +87,12 @@ namespace OceanRush
         {
             if(!Dragging) return;
             Angle=start-(x-origin)*DragDegreesPerWidth/width;
-            if(dt>1e-4f) Velocity=-(x-last)*DragDegreesPerWidth/width/dt;
+            if(dt>1e-4f)
+            {
+                float raw=Mathf.Clamp(-(x-last)*DragDegreesPerWidth/width/dt,-MaxSpeed,MaxSpeed);
+                float k=1f-Mathf.Exp(-VelocitySmooth*dt);
+                Velocity=Mathf.Lerp(Velocity,raw,k);
+            }
             last=x;
         }
 

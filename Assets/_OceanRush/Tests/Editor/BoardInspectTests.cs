@@ -70,6 +70,20 @@ namespace OceanRush.Tests
         }
 
         [Test]
+        public void DragVelocityIsSmoothedAndCapped()
+        {
+            var board=new BoardInspect();
+            board.Begin(0,100);
+            board.Move(80,.001f);
+            Assert.LessOrEqual(Mathf.Abs(board.Velocity),BoardInspect.MaxSpeed+.01f);
+            Assert.Less(board.Velocity,0);
+            float first=board.Velocity;
+            board.Move(81,.001f);
+            Assert.LessOrEqual(Mathf.Abs(board.Velocity),BoardInspect.MaxSpeed+.01f);
+            Assert.Greater(Mathf.Abs(board.Velocity),Mathf.Abs(first)-.01f);
+        }
+
+        [Test]
         public void PoseUsesTheShopTurntableAxis()
         {
             var board=new BoardInspect();

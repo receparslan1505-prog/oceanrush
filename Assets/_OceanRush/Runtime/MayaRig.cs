@@ -12,6 +12,7 @@ namespace OceanRush
         readonly Transform[] joints=new Transform[18];
         readonly Vector3[] bind=new Vector3[18];
         readonly Transform[] feet;
+        internal Vector3 Crown=>joints[3].position+Vector3.up*.33f;
 
         public MayaRig(Transform body)
         {
@@ -100,7 +101,7 @@ namespace OceanRush
             Place(0,pelvis,hips);
             Place(1,pelvis,spine);
             Place(2,neck,Quaternion.FromToRotation(Vector3.up,skull-neck));
-            Place(3,skull,Quaternion.Euler(-4+2*shift,-38+2*shift,6+breath));
+            Place(3,skull,Quaternion.Euler(-4+2*shift,-51+2*shift,6+breath));
             for(int i=0;i<2;i++)
             {
                 int k=4+7*i,s=2*i-1;
@@ -121,11 +122,20 @@ namespace OceanRush
         {
             var hips=Quaternion.Euler(0,-6-5*lean,0);
             var spine=Quaternion.FromToRotation(Vector3.up,collar-pelvis)*Quaternion.Euler(0,-15-8*lean,0);
+            // Counter the bank from the waist up. The feet and knee guides
+            // stay deck-local, and the eyes follow the horizon through the carve.
+            float surf=m.Profile.Traverse && !m.Flying && !m.Landing.Fallen ? 1-victory : 0;
+            var up=Root.transform.InverseTransformDirection(Vector3.up);
+            float bank=Mathf.Atan2(-up.x,up.y)*Mathf.Rad2Deg*surf;
+            var balance=Quaternion.Euler(18*lean*surf,0,.58f*bank);
+            spine=balance*spine;
             Place(0,pelvis,hips);
             Place(1,pelvis,spine);
             var neck=pelvis+spine*bind[2];
             var gaze=head.localRotation*Quaternion.Euler(3*lean,0,6+3*crouch);
             var skull=head.localPosition-gaze*(Vector3.up*.07f);
+            skull=Vector3.Lerp(skull,neck+balance*(skull-collar),surf);
+            gaze=Quaternion.Euler(0,19*surf,.93f*bank)*gaze;
             Place(2,neck,Quaternion.FromToRotation(Vector3.up,skull-neck));
             Place(3,skull,gaze);
             for(int i=0;i<2;i++)
@@ -146,6 +156,8 @@ namespace OceanRush
                 var target=hands[i].localPosition;
                 var relax=i==0?new Vector3(-.18f,-.25f,.14f):new Vector3(-.06f,-.045f,-.115f);
                 target+=relax*(1-Mathf.Max(victory,fall))*(1-.35f*crouch);
+                if(i==0)target+=new Vector3(0,.125f,-.14f)*surf;
+                target=pelvis+balance*(target-pelvis);
                 if(m.Grabbing && !grab)target=shoulder+new Vector3(.07f,.19f,.42f*s);
                 if(grab)target=hands[i].localPosition+Vector3.up*.146f+Vector3.forward*(.032f*s);
                 var wrist=shoulder+Vector3.ClampMagnitude(target-shoulder,.514f);

@@ -252,18 +252,51 @@ namespace OceanRush
         bool MayaPortrait=>lobby && displayedRider==0 && (page==Page.Bay || page==Page.Shop && shelf==Category.Rider);
         internal const float MayaPortraitFov=28.5f;
 
-        // Rebuild from the board pose, never from the previous camera. Frame the
-        // left 40% of the screen and leave space under the feet for the drag hint.
-        internal static Pose MayaPortraitCamera(Pose deck,float aspect,float yaw,float time,bool shop)
+        readonly List<Vector3> portraitHull=new();
+        (Mesh hull,float aspect,float yaw,bool shop) portraitKey;
+        Pose portraitFrame;
+
+        // Fit once in deck space. Neither breathing nor the wave changes the fit.
+        Pose MayaPortraitCamera(bool shop,float time)
         {
-            float fit=Mathf.Max(1,1.6f/Mathf.Max(.01f,aspect));
-            float distance=(shop?4.44f:4.26f)*fit;
-            var aim=deck.position+deck.rotation*new Vector3(0,shop?.735f:.81f,0);
-            var offset=Quaternion.Euler(0,yaw,0)*new Vector3(.765f,.218f,.606f).normalized;
-            var baseEye=aim+deck.rotation*offset*distance;
-            float angle=Mathf.Atan(.60f*aspect*Mathf.Tan(.5f*MayaPortraitFov*Mathf.Deg2Rad))*Mathf.Rad2Deg;
-            var look=deck.rotation*Quaternion.LookRotation(-offset)*Quaternion.Euler(0,angle,0);
-            return new Pose(baseEye+look*(LobbySway(time)*.28f),look);
+            var hull=boards[displayedBoard];
+            if(portraitKey!=(hull,view.aspect,rotation,shop))
+            {
+                if(portraitKey.hull!=hull)hull.GetVertices(portraitHull);
+                portraitKey=(hull,view.aspect,rotation,shop);
+                portraitFrame=MayaPortraitFrame(view.aspect,rotation,shop,portraitHull);
+            }
+            return MayaPortraitPose(new Pose(Deck.position,Deck.rotation),portraitFrame,time);
+        }
+
+        internal static Pose MayaPortraitPose(Pose deck,Pose frame,float time)
+        {
+            var look=deck.rotation*frame.rotation;
+            return new Pose(deck.position+deck.rotation*frame.position+look*(LobbySway(time)*.28f),look);
+        }
+
+        internal static Pose MayaPortraitFrame(float aspect,float yaw,bool shop,List<Vector3> hull)
+        {
+            // Look more along the board on narrow screens, keeping the face close.
+            float azimuth=Mathf.Clamp(22*aspect-11,19,40);
+            var offset=Quaternion.Euler(-5,yaw+azimuth,0)*Vector3.forward;
+            var aim=Vector3.up*(shop?.66f:.755f);
+            float half=Mathf.Tan(.5f*MayaPortraitFov*Mathf.Deg2Rad);
+            float bias=.60f*aspect*half; // centre of the left 40% pane
+            float angle=Mathf.Atan(bias);
+            var look=Quaternion.LookRotation(-offset)*Quaternion.Euler(0,angle*Mathf.Rad2Deg,0);
+            var inverse=Quaternion.Inverse(look);
+            float depth=4.69f*Mathf.Cos(angle)*Mathf.Max(1,1.54f/aspect);
+            // Moving back along offset adds depth while keeping x/z = -bias
+            // at the aim point. Reserve sway and the shop's drag label as well.
+            foreach(var vertex in hull)
+            {
+                var p=inverse*(vertex-aim);
+                float width=(Mathf.Abs(p.x+bias*p.z)+.026f)/(.37f*aspect*half);
+                float height=(.013f-p.y)/((shop?.77f:.93f)*half);
+                depth=Mathf.Max(depth,Mathf.Max(width,height)-p.z);
+            }
+            return new Pose(aim+offset*(depth/Mathf.Cos(angle)),look);
         }
 
         float lobbyTime;
@@ -378,6 +411,16 @@ namespace OceanRush
                 float ahead=Mathf.Clamp(1.48f+motion.Speed*.105f,2.2f,3.9f);
                 eye=center+new Vector3(s*Mathf.Lerp(1.65f,4.85f,blend),2.65f,Mathf.Lerp(-5.25f,-2.9f,blend));
                 aim=center+new Vector3(.15f*motion.CrossSpeed,.88f,ahead);
+                float tm=(float)motion.Time;
+                if(displayedRider==0)
+                {
+                    // See the compression across the face of the wave. Keep the
+                    // route ahead and let the existing passage and tube cameras take over.
+                    float altitude=Deck.position.y-Swell.Surface(center.x,center.z,tm,motion.Profile);
+                    float close=1-Mathf.Clamp01((altitude-.35f)*.65f);
+                    eye=Vector3.Lerp(eye,MayaRideEye(Deck.position,tm,motion.Profile),close);
+                    aim=Vector3.Lerp(aim,Deck.position+new Vector3(s*.28f,.65f,1.02f),close);
+                }
                 float location=motion.Distance%Reef.Period;
                 float split=motion.SplitIslandAt(motion.Distance)?1-Mathf.InverseLerp(13,42,Mathf.Abs(location-108)):0;
                 float arch=1-Mathf.InverseLerp(11,33,Mathf.Abs(location-180));
@@ -385,7 +428,6 @@ namespace OceanRush
                 float passage=Mathf.Max(split,Mathf.Max(arch,cave));
                 eye=Vector3.Lerp(eye,Deck.position+new Vector3(0,2.2f,-5),passage);
                 aim=Vector3.Lerp(aim,center+new Vector3(0,.8f,4),passage);
-                float tm=(float)motion.Time;
                 for(int i=1;i<=4;i++)
                 {
                     float f=i*.25f;
@@ -430,9 +472,53 @@ namespace OceanRush
             view.fieldOfView = 49+dynamic*(motion.Jet*5+Mathf.Clamp(motion.Speed-9,-4,16)*.58f+tunnel*3);
             var look=Quaternion.LookRotation(aim-eye);
             if(motion.Profile.Traverse && !side && !motion.Flying)
-                look=FrameRideBoard(eye,look,Deck.position,Deck.forward*outlines[displayedBoard].length*.5f,view.fieldOfView);
+            {
+                var tip=Deck.forward*outlines[displayedBoard].length*.5f;
+                if(displayedRider==0)
+                {
+                    float fov=view.fieldOfView;
+                    look=FrameMayaRide(eye,look,Deck.position,tip,rider.Maya.Crown,ref fov);
+                    view.fieldOfView=fov;
+                }
+                else look=FrameRideBoard(eye,look,Deck.position,tip,view.fieldOfView);
+            }
             view.transform.SetPositionAndRotation(eye,look);
             sky.position=eye;
+        }
+
+        // The normal route camera clears the chest, which can still leave the
+        // feet behind a crest in a bottom turn. Raise the ray from the deck,
+        // then stay on that ray at the same viewing distance.
+        internal static Vector3 MayaRideEye(Vector3 deck,float time,BreakProfile profile)
+        {
+            var offset=new Vector3(profile.Side*3.55f,1.10f,-1.5f);
+            float distance=offset.magnitude;
+            for(int i=1;i<=6;i++)
+            {
+                float f=i/6f;
+                var q=deck+offset*f;
+                float surface=Swell.Surface(q.x,q.z,time,profile);
+                offset.y=Mathf.Max(offset.y,(surface+.14f-deck.y)/f);
+            }
+            return deck+offset.normalized*distance;
+        }
+
+        // On a steep bank the low tail can push the bun into the score strip.
+        // Widen only when the two HUD margins cannot both be met by pitch alone.
+        internal static Quaternion FrameMayaRide(Vector3 eye,Quaternion look,Vector3 deck,Vector3 tip,Vector3 crown,ref float fov)
+        {
+            var inverse=Quaternion.Inverse(look);
+            float Elevation(Vector3 point)
+            {
+                var p=inverse*(point-eye);
+                return Mathf.Atan2(p.y,p.z);
+            }
+            float low=Mathf.Min(Elevation(deck+tip),Elevation(deck-tip));
+            float high=Elevation(crown);
+            float half=Mathf.Max(Mathf.Tan(fov*.5f*Mathf.Deg2Rad),Mathf.Tan((high-low)*.5f)/.58f);
+            fov=2*Mathf.Atan(half)*Mathf.Rad2Deg;
+            float pitch=Mathf.Clamp(0,-Mathf.Atan(.50f*half)-low,Mathf.Atan(.68f*half)-high);
+            return look*Quaternion.Euler(pitch*Mathf.Rad2Deg,0,0);
         }
 
         // Keep both tips above the pause button without changing the horizontal route heading.

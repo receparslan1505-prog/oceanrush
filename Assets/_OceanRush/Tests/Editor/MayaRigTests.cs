@@ -1,4 +1,6 @@
 ﻿using NUnit.Framework;
+using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 
 namespace OceanRush.Tests
@@ -69,6 +71,53 @@ namespace OceanRush.Tests
             }
         }
 
+        [TestCase(RideLine.OpenLeft)]
+        [TestCase(RideLine.OpenRight)]
+        public void BottomTurnKeepsTheDeckInSight(RideLine line)
+        {
+            var profile=new BreakProfile(WaveStyle.Rolling,137,false,0,line);
+            float clearance=float.MaxValue;
+            for(int i=0;i<120;i++)
+            {
+                float t=i*.05f;
+                var position=new Vector3(profile.Side*Mathf.Sin(t)*5,0,t*9);
+                var deck=Swell.Board(position,Mathf.Sin(t*2),t,1,profile).position;
+                var eye=SurfRide.MayaRideEye(deck,t,profile);
+                Assert.AreEqual(4.008f,Vector3.Distance(deck,eye),.01f);
+                for(int j=1;j<=12;j++)
+                {
+                    var p=Vector3.Lerp(deck,eye,j/12f);
+                    clearance=Mathf.Min(clearance,p.y-Swell.Surface(p.x,p.z,t,profile));
+                }
+            }
+            Assert.Greater(clearance,0);
+        }
+
+        [TestCase(-32f)]
+        [TestCase(0f)]
+        [TestCase(32f)]
+        public void CarveFitsBetweenScoreAndPause(float pitch)
+        {
+            var eye=new Vector3(3.55f,1.1f,-1.5f);
+            var aim=Quaternion.LookRotation(new Vector3(.28f,.65f,1.02f)-eye);
+            var board=Quaternion.Euler(pitch,-35,0);
+            var tip=board*Vector3.forward*1.47f;
+            var crown=new Vector3(.36f,1.65f,.15f);
+            float fov=48;
+            var look=SurfRide.FrameMayaRide(eye,aim,Vector3.zero,tip,crown,ref fov);
+            float ScreenY(Vector3 point)
+            {
+                var p=Quaternion.Inverse(look)*(point-eye);
+                return .5f+p.y/(2*p.z*Mathf.Tan(.5f*fov*Mathf.Deg2Rad));
+            }
+            Assert.GreaterOrEqual(Mathf.Min(ScreenY(tip),ScreenY(-tip)),.249f);
+            Assert.LessOrEqual(ScreenY(crown),.841f);
+            float sole=Mathf.Min(ScreenY(board*body.Find("Rear foot").localPosition),
+                ScreenY(board*body.Find("Front foot").localPosition));
+            Assert.Greater(ScreenY(crown)-sole,.35f);
+            Assert.AreEqual(aim.eulerAngles.y,look.eulerAngles.y,.01f);
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void GrippingHandReachesRail(bool heel)
@@ -89,6 +138,7 @@ namespace OceanRush.Tests
         [TestCase(true)]
         public void PortraitKeepsMayaInsideTheLeftPane(bool shop)
         {
+            var hull=BoardVertices(0);
             // Project the actual skin, including the bun and toes, into the lobby layout.
             float scale=.5f/Mathf.Tan(SurfRide.MayaPortraitFov*.5f*Mathf.Deg2Rad);
             foreach(float time in new[]{0f,1f,3f,4f})
@@ -100,7 +150,8 @@ namespace OceanRush.Tests
                 foreach(float aspect in new[]{4f/3,16f/9,20f/9})
                 for(int yaw=0;yaw<(shop?360:1);yaw+=45)
                 {
-                    var camera=SurfRide.MayaPortraitCamera(deck,aspect,yaw,time,shop);
+                    var frame=SurfRide.MayaPortraitFrame(aspect,yaw,shop,hull);
+                    var camera=SurfRide.MayaPortraitPose(deck,frame,time);
                     var rotation=Quaternion.Inverse(camera.rotation);
                     var min=Vector2.one;
                     var max=Vector2.zero;
@@ -118,6 +169,49 @@ namespace OceanRush.Tests
                     // Judge portrait size at its opening angle. The full orbit
                     // checks for clipping even when the stance is foreshortened.
                     if(yaw==0)Assert.Greater(max.y-min.y,aspect<1.6f?.6f:.70f);
+                }
+            }
+        }
+
+        static List<Vector3> BoardVertices(int id)
+        {
+            var root=new GameObject("Maya board fixture");
+            root.SetActive(false);
+            var ride=root.AddComponent<SurfRide>();
+            var make=typeof(SurfRide).GetMethod("MakeBoard",BindingFlags.NonPublic|BindingFlags.Instance);
+            var mesh=(Mesh)make.Invoke(ride,new object[]{id});
+            var vertices=new List<Vector3>();
+            mesh.GetVertices(vertices);
+            Object.DestroyImmediate(mesh);
+            Object.DestroyImmediate(root);
+            return vertices;
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PortraitFitsEveryHullBesideThePanel(bool shop)
+        {
+            float half=Mathf.Tan(SurfRide.MayaPortraitFov*.5f*Mathf.Deg2Rad);
+            for(int id=0;id<12;id++)
+            {
+                var hull=BoardVertices(id);
+                foreach(float aspect in new[]{4f/3,16f/9,20f/9})
+                for(int yaw=0;yaw<(shop?360:1);yaw+=45)
+                {
+                    var frame=SurfRide.MayaPortraitFrame(aspect,yaw,shop,hull);
+                    var inverse=Quaternion.Inverse(frame.rotation);
+                    float left=1,right=0,bottom=1;
+                    foreach(var vertex in hull)
+                    {
+                        var p=inverse*(vertex-frame.position);
+                        float height=2*p.z*half;
+                        left=Mathf.Min(left,.5f+(p.x-.0252f)/(aspect*height));
+                        right=Mathf.Max(right,.5f+(p.x+.0252f)/(aspect*height));
+                        bottom=Mathf.Min(bottom,.5f+(p.y-.0126f)/height);
+                    }
+                    Assert.Greater(left,.01f);
+                    Assert.Less(right,.39f);
+                    Assert.Greater(bottom,shop?.11f:.03f);
                 }
             }
         }

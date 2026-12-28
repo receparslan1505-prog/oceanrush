@@ -46,17 +46,19 @@ namespace OceanRush
         {
             int d=(int)(utc.Date-new DateTime(1970,1,1)).TotalDays;
             int w=(d+3)/7;
-            if(d>day) { day=d;todayStars=0;claimed&=~1; }
-            if(w>week) { week=w;weekTricks=0;claimed&=~2; }
+            bool newDay=d>day,newWeek=w>week;
+            if(newDay) { day=d;todayStars=0;claimed&=~1; }
+            if(newWeek) { week=w;weekTricks=0;claimed&=~2; }
+            RollChallenges(newDay,newWeek);
         }
-        public int Progress(int id)=>id==0?todayStars:id==1?weekTricks:bestChain;
+        public int Progress(int id)=>UsesChallenge(id)?ChallengeProgress(id):id==0?todayStars:id==1?weekTricks:bestChain;
         public static int Target(int id)=>id==0?5:id==1?20:10;
         public static int Prize(int id)=>id==0?40:id==1?150:100;
         public bool Claim(int id,DateTime utc)
         {
             Calendar(utc);
-            if(id<0 || id>2 || (claimed&(1<<id))!=0 || Progress(id)<Target(id)) return false;
-            coins+=Prize(id);claimed|=1<<id;return true;
+            if(id<0 || id>2 || (claimed&(1<<id))!=0 || Progress(id)<GoalTarget(id)) return false;
+            coins+=GoalPrize(id);claimed|=1<<id;return true;
         }
         public bool Settle(long run,int index,int earned,bool primary,int score,int stars,int tricks,int chain,DateTime utc)
         {
@@ -66,6 +68,7 @@ namespace OceanRush
             todayStars+=stars;
             weekTricks+=tricks;
             bestChain=Math.Max(bestChain,chain);
+            TrackChallenges(index,primary,score,stars,tricks,chain);
             int extra=index<0?0:Math.Max(0,earned-medals[index]);
             coins+=stars*2+extra*15+(primary?20:0)+Math.Min(30,score/200);
             xp+=score/30+tricks*10+stars*3+extra*25;

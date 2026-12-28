@@ -41,11 +41,12 @@ namespace OceanRush
             rise=Synthesize("Lift",.38f,t=>(.35f*Noise()+.26f*Mathf.Sin(t*(1200+2400*t)))*Mathf.Sin(t*8.267f));
             land=Synthesize("Touchdown",.55f,t=>(.44f*Noise()+.51f*Mathf.Sin(540*t))*Mathf.Exp(-9*t));
             pickup=Synthesize("Star",.3f,t=>.43f*Mathf.Sin(t*(t<.085f?4950:6600))*Mathf.Exp(-12*t));
-            var track=Resources.Load<AudioClip>("BayTheme");
-            music=Channel(track?track:Rhythm());
+            // music stays the shared gain and pitch control; AudioLayers.cs plays the stems.
+            music=Channel(null);
+            BuildAudioLayers();
         }
 
-        // Adaptive instrumental loop for builds without the studio track.
+        // Fallback loop used only if background synthesis fails.
         AudioClip Rhythm()
         {
             int[] root={45,50,47,52,45,49,50,52};
@@ -99,6 +100,7 @@ namespace OceanRush
             tubeAudio.volume=motion.Landing.Fallen?0:tunnel*(.28f+.29f*speed+.11f*(1-motion.Skills.CurrentLine));
             tubeAudio.pitch=.74f+.41f*speed;
             music.pitch=1+Mathf.Min(motion.Landing.Combo,15)*.005f;
+            LayerCues(landed);
         }
     }
 }

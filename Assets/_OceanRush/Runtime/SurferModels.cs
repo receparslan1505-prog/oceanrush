@@ -26,6 +26,13 @@ namespace OceanRush
         {
             if(displayedRider==id)return;
             displayedRider=id;
+            if(id==0 && rider.Maya==null)
+            {
+                rider.Maya=new MayaRig(Body);
+                owned.Add(rider.Maya.Skin);
+                owned.Add(rider.Maya.Fabric);
+            }
+            if(rider.Maya!=null)rider.Maya.Root.SetActive(id==0);
             if(id==1 && rider.Kai==null)
             {
                 rider.Kai=new KaiRig(Body);
@@ -33,11 +40,12 @@ namespace OceanRush
                 owned.Add(rider.Kai.Fabric);
             }
             if(rider.Kai!=null)rider.Kai.Root.SetActive(id==1);
-            var parts=wardrobe[id]??=Tailor(id);
+            var parts=id==0?null:(wardrobe[id]??=Tailor(id));
             foreach(Transform t in Body)
             {
                 if(!t.TryGetComponent<MeshFilter>(out var filter))continue;
-                t.gameObject.SetActive(id!=1);
+                t.gameObject.SetActive(id!=0 && id!=1);
+                if(id==0)continue;
                 string key=t.name;
                 if(key.EndsWith(" L")||key.EndsWith(" R")) key=key.Substring(0,key.Length-2);
                 if(key.EndsWith("foot"))key="Foot";

@@ -13,6 +13,7 @@ namespace OceanRush
         static readonly float[] Rest={.06f,.15f,.04f,.22f,.12f,.26f};
         static readonly float[] Salute={1,1,.72f,.08f,1,.82f};
         internal KaiRig Kai;
+        internal MayaRig Maya;
         public float Edge=.28f,RearEdge=.28f;
         private readonly Transform[] shin, thigh, sleeve, arm, hand;
         private float crouch,lean,previousCross,recovery,fall;
@@ -102,6 +103,7 @@ namespace OceanRush
                 hand[i].localPosition=palm;
                 hand[i].localRotation=m.Grabbing && i==(m.HeelSide?0:1)?Quaternion.LookRotation(Vector3.down,Vector3.right*s):Quaternion.LookRotation((palm-elbow).normalized,Vector3.up);
             }
+            if(Style==0)Maya?.Pose(m,h,n,head,shin,hand,crouch,lean,fall,Victory);
         }
     }
 }

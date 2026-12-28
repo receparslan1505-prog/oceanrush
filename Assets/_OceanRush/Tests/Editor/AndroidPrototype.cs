@@ -25,8 +25,20 @@ namespace OceanRush.Tests
             if(Application.isBatchMode) BuildApk("Builds/OceanRush-or083.apk",true);
         }
 
+        public static void BuildFromBatch()
+        {
+            if(!Application.isBatchMode)return;
+            var args=System.Environment.GetCommandLineArgs();
+            int i=System.Array.IndexOf(args,"-oceanrushApk");
+            string name=i>=0 && i+1<args.Length?args[i+1]:"";
+            if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"\AOceanRush-[a-zA-Z0-9_.-]+\.apk\z"))
+                throw new BuildFailedException("Expected -oceanrushApk OceanRush-<name>.apk");
+            BuildApk(Path.Combine("Builds",name),true);
+        }
+
         static void BuildApk(string location,bool batch)
         {
+            if(batch && File.Exists(location))throw new BuildFailedException("APK already exists: "+location);
             if(EditorApplication.isPlayingOrWillChangePlaymode || BuildPipeline.isBuildingPlayer) return;
             if(EditorApplication.isCompiling || EditorApplication.isUpdating || File.Exists("Library/OceanRush.runchecks"))
             {

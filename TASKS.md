@@ -1,6 +1,6 @@
 # Ocean Rush görev panosu
 
-Kutular yalnızca bağlı listelerde tutulur. Sıra numarası önceliği, Önkoşul alanı bağımlılığı gösterir. iOS beklemede. [Android kalite planı · 110 görev](Docs/AndroidRoadmap.md) · [İndirme listesi](Docs/AndroidAssets.md).
+Kutular yalnızca bağlı listelerde tutulur. Sıra numarası önceliği, Önkoşul alanı bağımlılığı gösterir. iOS beklemede. [Android kalite planı · 113 görev](Docs/AndroidRoadmap.md) · [İndirme listesi](Docs/AndroidAssets.md).
 
 | Liste | Görev | Hedef |
 |---|---:|---|
@@ -54,3 +54,4 @@ Her görevde sohbet değiştirmeye gerek yok. Tasarım görüşü için ilgili k
 | 28.12.2026 | OR-081 | Unity EditMode | [220/220, rekor sırasında kontrol açık](Docs/Harbour/Report.md) | OR-082 |
 | 28.12.2026 | OR-082 | Unity EditMode | [227/227, yunus 3/10/15 ve balina 180–242 m](Docs/Harbour/Report.md) | OR-083 |
 | 28.12.2026 | OR-083 | Unity EditMode | [234/234, lobby alt sayfa kamerası taban pozda kalır](Docs/Harbour/Report.md) | OR-084 |
+| 28.12.2026 | FIX-01–08 ve OR-089 | Unity EditMode ve Android emülatörü | [242/242, Kariyer 01 dönüşü ve sonuç bilgisi, Keşif 392 m](Docs/Fixes/Report.md) | OR-084 |

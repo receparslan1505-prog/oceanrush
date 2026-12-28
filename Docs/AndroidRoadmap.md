@@ -124,7 +124,7 @@ Her aşamada oyun içi kayıt, test sonucu ve Android deneme APK'sı hazırla. S
 - [ ] **OR-086** Harita önizlemesini gerçek rotadan üret
 - [ ] **OR-087** Yarı saydam kontrolleri ve güvenli alanı düzenle
 - [ ] **OR-088** Yıldız ve altınların uzaktan ayırt edilmesini sağla
-- [ ] **OR-089** Sonuç ekranında iniş açısı ve kayıp nedenini göster
+- [x] **OR-089** Sonuç ekranında iniş açısı ve kayıp nedenini göster · [FIX-05 doğrulaması](Fixes/Report.md)
 - [ ] **OR-090** Son hareket tekrarını dene
 - [ ] **OR-091** Rozetler ve kişisel rekorları göster
 - [ ] **OR-092** İlk dakikada dalga geçişi, dönüş ve nitroyu öğret
@@ -149,3 +149,9 @@ Her aşamada oyun içi kayıt, test sonucu ve Android deneme APK'sı hazırla. S
 - [ ] **OR-108** Çevrimdışı açılış, kilit, süreç ölümü ve kayıt yükseltmesini doğrula
 - [ ] **OR-109** Lisans, gizlilik, hata raporlama ve mağaza kararlarını kapat
 - [ ] **OR-110** Android AAB ve kapalı test kontrol listesini hazırla, yüklemeyi ayrı onaya bırak
+
+## 11. Sonraki adımlar
+
+- [ ] **OR-111** Ses ve müzik katmanlarını oyuna uygula
+- [ ] **OR-112** Günlük seri ve ödül takibini oynanabilir yap
+- [ ] **OR-113** Android emülatör regresyon turunu otomatikleştir

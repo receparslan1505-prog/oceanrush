@@ -43,7 +43,7 @@ Ocean Rush → Preview ride and verify feet ile kayıtlı sahnede varsayılan do
 
 ## Kaldığımız yer
 
-Sıradaki iş [OR-084 · Sahilde karakter seçimini geliştir](Docs/AndroidRoadmap.md). S22 ölçümü [BUGFIX-020](Docs/Bugfix.md) için açık duruyor. Hareketli ana menü [liman raporunda](Docs/Harbour/Report.md).
+Sıradaki iş [OR-084 · Sahilde karakter seçimini geliştir](Docs/AndroidRoadmap.md). [FIX-01–08 ve OR-089 doğrulaması](Docs/Fixes/Report.md) için yerel paket `Builds/OceanRush-fix08.apk`. S22 ölçümü [BUGFIX-020](Docs/Bugfix.md) için açık duruyor. Hareketli ana menü [liman raporunda](Docs/Harbour/Report.md).
 
 1. DEV-001–019, DEMO-001–010, GAME-001–010 ve EX-001–005 tamamlandı. DEV-020, DEMO-011 ve QA-001–003 için fiziksel Android cihaz testleri açık. [Kurulum raporu](Docs/Setup.md)
 2. [Görev panosundan](TASKS.md) ilgili listeye git. Bir defada doğrulanabilir bir görev al.

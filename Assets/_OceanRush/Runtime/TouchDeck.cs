@@ -139,13 +139,12 @@ namespace OceanRush
         }
         void FrameProduct(bool preview)
         {
-            var aim=preview?boardHull.position:Deck.position+new Vector3(-.08f,.78f,0);
-            float fit=Mathf.Max(1,1.72f/view.aspect);
-            var eye=aim+fit*(preview?new Vector3(4.95f,.21f,-.15f):Quaternion.Euler(0,rotation,0)*new Vector3(4.32f,.95f,1.46f));
-            // Keep foreground scenery outside the product camera. The closest board edge is over 2m away.
-            view.nearClipPlane=1.4f;
+            var aim=LobbyPageAim(preview,Deck.position,boardHull.position);
+            var eye=LobbyPageBaseEye(preview,Deck.position,boardHull.position,view.aspect,rotation);
+            // The upright board preview sits closer than the rider.
+            view.nearClipPlane=preview?1.4f:2.4f;
             view.fieldOfView=42;
-            view.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye)*Quaternion.Euler(0,Mathf.Atan(.398f*view.aspect*.3839f)*Mathf.Rad2Deg,0));
+            view.transform.SetPositionAndRotation(eye,LobbyBaseRot(eye,aim,view.aspect));
             sky.position=eye;
         }
     }

@@ -45,7 +45,22 @@ namespace OceanRush
 
         Text retryLabel;
         public bool English;
-        public void Translate(bool en) { English=en; oldScore=-1; retryLabel.text=en?"RETRY • TAP / R":"TEKRAR • DOKUN / R"; }
+        internal static string RetryPrompt(bool en,bool touch)=>
+            (en?"RETRY • TAP":"TEKRAR • DOKUN")+(touch?"":" / R");
+        internal static string Angle(float? degrees)=>degrees.HasValue?$"{Mathf.RoundToInt(degrees.Value)}°":"—";
+        internal static string LastLanding(Landing landing,bool en)=>
+            (en?"Last landing ":"Son iniş ")+Angle(landing.LastAngle);
+        internal static string FallReason(FallCause cause,bool en)=>cause switch{
+            FallCause.Rock=>en?"Rock impact":"Kayaya çarptın",
+            FallCause.Tube=>en?"Tube wall impact":"Tüp duvarına çarptın",
+            FallCause.Angle=>en?"Landing angle over 40°":"İniş açısı 40° sınırını aştı",
+            _=>""
+        };
+        public void Translate(bool en)
+        {
+            English=en; oldScore=-1;
+            retryLabel.text=RetryPrompt(en,Application.isMobilePlatform || UnityEngine.InputSystem.Touchscreen.current!=null);
+        }
         public RideHud(Transform parent)
         {
             root = Box("Ride instruments",parent,0,0,1,1);
@@ -84,7 +99,8 @@ namespace OceanRush
                 string grade=English?previous.ToString().ToUpperInvariant():previous switch{
                     Grade.Perfect=>"KUSURSUZ",Grade.Excellent=>"HARİKA",Grade.Great=>"ÇOK İYİ",
                     Grade.Good=>"İYİ",Grade.Rough=>"SERT",Grade.Wipeout=>"DÜŞÜŞ",_=>""};
-                result.text=previous==Grade.None ? "" : $"{grade}  {l.Error:F2}°";
+                result.text=previous==Grade.None ? "" : l.Fallen
+                    ? $"{grade}  •  {LastLanding(l,English)}" : $"{grade}  {Angle(l.LastAngle)}";
                 result.color=l.Fallen?Color.white:new Color(.02f,.15f,.24f);
                 retry.gameObject.SetActive(l.Fallen);
             }

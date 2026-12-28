@@ -1,5 +1,7 @@
 # Ocean Rush 0.11.1 · Liman ve keşif
 
+28 Aralık 2026 · [FIX-01–08 ve OR-089](../Fixes/Report.md) ile Keşif’in ilk 108 m adası kaldırıldı. Menü ve bitiş kadrajı, dönüş sayacı ve sonuç metni emülatörde denendi. EditMode 242/242 geçti.
+
 28 Aralık 2026 · Android · OR-068–083
 
 ## İlk keşif rotası

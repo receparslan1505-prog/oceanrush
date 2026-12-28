@@ -109,6 +109,7 @@ namespace OceanRush
         {
             motion.Barrels=Exploring && tube;
             motion.Course=motion.Profile.Traverse;
+            motion.ExploreStart=Exploring;
             motion.EquipPower(Exploring?power:0);
             heard=triggered=0;
             PauseRun(false);

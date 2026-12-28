@@ -4,11 +4,16 @@ namespace OceanRush
 {
     public enum Trick { None, Front, Back, Spin, Grab, Heel, Reverse, Spin540 }
     public enum Grade { None, Perfect, Excellent, Great, Good, Rough, Wipeout }
+    public enum FallCause { None, Angle, Rock, Tube }
 
     public struct Landing
     {
         public Grade Result { get; private set; }
         public float Error { get; private set; }
+        public float? LastAngle { get; private set; }
+        public FallCause Cause { get; private set; }
+        public int Clean { get; private set; }
+        public int Flips { get; private set; }
         public int Score { get; private set; }
         public int Pending { get; private set; }
         public int Combo, Landings, Tricks, BestCombo;
@@ -56,12 +61,23 @@ namespace OceanRush
             Pending+=RepeatAward(Last,kind,Repeats);
         }
 
-        public bool Resolve(float degrees)
+        public bool Resolve(float degrees) => Resolve(degrees,FallCause.None);
+
+        internal void Crash(FallCause obstacle)
+        {
+            if(Pending==0)TakeOff();
+            // Keep the old impact strength for the spill and haptics, never as a measured angle.
+            Resolve(90,obstacle);
+        }
+
+        bool Resolve(float degrees,FallCause obstacle)
         {
             if (Pending == 0 || Fallen) return false;
             LandedTrick=degrees>40?Trick.None:PendingTrick;
             Error = degrees;
             Result = Evaluate(degrees);
+            if(obstacle==FallCause.None)LastAngle=degrees;
+            if(Fallen)Cause=obstacle==FallCause.None?FallCause.Angle:obstacle;
             float multiplier = Result switch
             {
                 Grade.Perfect => 3, Grade.Excellent => 2, Grade.Great => 1.5f,
@@ -72,6 +88,9 @@ namespace OceanRush
             else
             {
                 Landings++;
+                if(degrees<20)Clean++;
+                if(Scored(Trick.Front))Flips++;
+                if(Scored(Trick.Back))Flips++;
                 Combo++;
                 BestCombo=Mathf.Max(BestCombo,Combo);
                 if(PendingTrick!=Trick.None)

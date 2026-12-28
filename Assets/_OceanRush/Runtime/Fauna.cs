@@ -150,7 +150,7 @@ namespace OceanRush
             if(z<motion.Distance+radius && Mathf.Abs(motion.Lateral-x)<radius+LanePad)return false;
             if(motion.Course)foreach(var r in Reef.Layout)
             {
-                if(r.Roof || motion.Barrels && r.X==0)continue;
+                if(r.Roof || r.X==0 && !motion.SplitIslandAt(r.At(z)))continue;
                 if(Mathf.Abs(r.At(z)-z)<r.Depth+radius && Mathf.Abs(r.X*motion.Profile.Side-x)<r.Width+radius)return false;
             }
             foreach(var c in shores)

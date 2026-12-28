@@ -91,8 +91,7 @@ namespace OceanRush
         public int Seed,World;
         public RideLine Line;
         public float Width;
-        public int Stars, Risk, Flips, Clean;
-        public bool Turned;
+        public int Stars, Risk;
         int last;
         public static float Intensity(float z) => 1+.65f*Mathf.SmoothStep(0,1,Mathf.Clamp01(z/1200));
         public float X(int id,bool risk)
@@ -120,8 +119,8 @@ namespace OceanRush
         public int Count(string kind,SurfMotion m) => kind switch
         {
             "jump"=>m.Jumps, "land"=>m.Landing.Landings,"trick"=>m.Landing.Tricks,
-            "combo"=>m.Landing.BestCombo,"score"=>Points(m),"flip"=>Flips,"clean"=>Clean,
-            "turn"=>Turned?1:0,"stars"=>Stars,"distance"=>(int)m.Distance,
+            "combo"=>m.Landing.BestCombo,"score"=>Points(m),"flip"=>m.Landing.Flips,"clean"=>m.Landing.Clean,
+            "turn"=>m.Turned?1:0,"stars"=>Stars,"distance"=>(int)m.Distance,
             _=>throw new ArgumentException(kind)
         };
     }

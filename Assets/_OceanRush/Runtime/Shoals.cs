@@ -46,6 +46,8 @@ namespace OceanRush
         public int ReefEvent {get;private set;} // 1 near, 2 scrape, 3 saved, 4 crash
         public double ReefUntil {get;private set;}
         int touching,near,spent;
+        public int NearPasses=>ReefBonus/ReefNearScore;
+        public bool NearReef=>(near&~spent)!=0;
         void SignalReef(int code){ReefEvent=code;ReefUntil=Time+1.1;}
         bool CheckReefs(float oldX,float previous,float y)
         {

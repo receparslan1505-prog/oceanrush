@@ -16,6 +16,7 @@ namespace OceanRush
         Transform boat,lightHouse,beacon,lantern,returnGate;
         readonly Transform[] buoys=new Transform[3];
         Text compass;
+        int compassKey=-1;
         int returning=-1;
         float returnAt,previousZ,previousX;
         static readonly float[] anchorZ={58,156,270};
@@ -197,7 +198,9 @@ namespace OceanRush
                 string arrow=dx< -1.55f?"←":dx>1.55f?"→":"↑";
                 string label=returning>=0?L("Koya dön","Return"):Waypoint(next);
                 float range=returning>=0?returnAt-z:nearest;
-                compass.text=$"{arrow}   {label}    {Mathf.CeilToInt(range)} m";
+                int metres=Mathf.CeilToInt(range);
+                int key=((returning>=0?3:next)*4+(dx< -1.55f?0:dx>1.55f?1:2))*1000+metres+(profile.english?100000:0);
+                if(key!=compassKey){compassKey=key;compass.text=$"{arrow}   {label}    {metres} m";}
             }
         }
     }

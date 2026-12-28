@@ -30,7 +30,7 @@ namespace OceanRush
         private float cameraHeight;
         private void OnEnable() => EnhancedTouchSupport.Enable();
         private void OnDisable() { input.Clear(); EnhancedTouchSupport.Disable(); }
-        private void OnApplicationFocus(bool focus) { if (!focus) { if(profile!=null) {Persist();if(motion.Course && !finished && !motion.Landing.Fallen && !suspended)PauseRun(true);} FinishSample(); input.Clear(); waitForRelease=true; } }
+        private void OnApplicationFocus(bool focus) { if (!focus) { FlushGhosts(); if(profile!=null) {Persist();if(motion.Course && !finished && !motion.Landing.Fallen && !suspended)PauseRun(true);} FinishSample(); input.Clear(); waitForRelease=true; } }
         private void OnApplicationPause(bool paused) { if(paused) OnApplicationFocus(false); }
         private Vector3[] vertices = new Vector3[Swell.Side*Swell.Side];
         private readonly List<Object> owned = new List<Object>();
@@ -40,10 +40,12 @@ namespace OceanRush
         private Camera view;
         private Transform sky;
 
+        Shader coastShader;
         private Material Paint(string color, float mode = 0)
         {
             if (palette.TryGetValue(color, out var existing)) return existing;
-            var material = new Material(Resources.Load<Shader>("OceanRushCoast"));
+            if(!coastShader)coastShader=Resources.Load<Shader>("OceanRushCoast");
+            var material = new Material(coastShader);
             ColorUtility.TryParseHtmlString("#"+color, out var tint);
             material.SetColor("_Tint", tint);
             material.SetFloat("_Mode", mode);
@@ -81,6 +83,12 @@ namespace OceanRush
 
         private void Start()
         {
+            if(DeferBoot(Application.isEditor,Application.isBatchMode))ShowLoading();
+            else BuildRide();
+        }
+
+        void BuildRide()
+        {
             view = Camera.main;
             view.fieldOfView = 46;
             view.clearFlags = CameraClearFlags.SolidColor;
@@ -115,6 +123,7 @@ namespace OceanRush
 
         private void Update()
         {
+            if(BootStep())return;
             var keys=Keyboard.current;
             bool tap=Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame;
             var pos=tap?Mouse.current.position.ReadValue():Vector2.zero;
@@ -152,14 +161,17 @@ namespace OceanRush
             if (keys != null && keys.cKey.wasPressedThisFrame) sideView = !sideView;
             if (keys != null && keys.jKey.wasPressedThisFrame)
                 launchMode = launchMode == LaunchMode.Natural ? LaunchMode.Release : LaunchMode.Natural;
+            input.Airborne(motion.Flying,motion.SpinKind!=Trick.None || motion.Flip!=0);
             Advance(Time.deltaTime,waitForRelease || !RideControlOpen(lobby,finished,suspended,motion.Landing.Fallen) ? default : input.Read());
         }
 
         public void Restart()
         {
+            float began=Time.realtimeSinceStartup;
             input.Clear();
             waitForRelease=true;
             rider.Victory=0;
+            FinishSample();
             motion.Reset();
             ResetBay();
             Body.SetParent(Deck,false);
@@ -169,6 +181,7 @@ namespace OceanRush
             Shader.SetGlobalFloat("_OceanDive",0);
             impact=0;
             Advance(0,default);
+            transition=Time.realtimeSinceStartup-began;
         }
 
         public static float ExploreAirScale(bool exploring,int power,bool flying)=>
@@ -430,7 +443,7 @@ namespace OceanRush
             Gizmos.DrawSphere(Deck.TransformPoint(Vector3.back),.042f);
         }
 
-        private void OnApplicationQuit() { if(profile!=null) {Persist();if(motion.Course && !finished && !motion.Landing.Fallen && !suspended)PauseRun(true);} }
+        private void OnApplicationQuit() { FlushGhosts(); if(profile!=null) {Persist();if(motion.Course && !finished && !motion.Landing.Fallen && !suspended)PauseRun(true);} }
 
         private void OnDestroy()
         {
@@ -438,6 +451,7 @@ namespace OceanRush
             Shader.SetGlobalFloat("_RushWorld",0);
             Shader.SetGlobalFloat("_LensWater",0);
             hud?.Dispose();
+            if(loading)Destroy(loading);
             spill?.Dispose();
             Shader.SetGlobalFloat("_OceanDive",0);
             foreach (var item in owned) if (item) Destroy(item);

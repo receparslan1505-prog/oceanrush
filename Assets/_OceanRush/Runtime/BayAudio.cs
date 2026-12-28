@@ -63,16 +63,34 @@ namespace OceanRush
         }
 
         public static int PulseLength(float angle)=>angle<10?18:angle<30?35:angle<=40?60:95;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        static AndroidJavaObject motor;
+        static AndroidJavaClass effect;
+        static bool motorReady;
+        static void WarmPulse()
+        {
+            if(motorReady)return;
+            motorReady=true;
+            try
+            {
+                using var unity=new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity=unity.GetStatic<AndroidJavaObject>("currentActivity");
+                motor=activity.Call<AndroidJavaObject>("getSystemService","vibrator");
+                if(motor!=null && !motor.Call<bool>("hasVibrator")){motor.Dispose();motor=null;}
+                if(motor!=null)effect=new AndroidJavaClass("android.os.VibrationEffect");
+            }
+            catch(AndroidJavaException){ motor=null;effect=null; }
+        }
+#else
+        static void WarmPulse(){}
+#endif
         static void Pulse(float angle)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
-                using var unity=new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                using var activity=unity.GetStatic<AndroidJavaObject>("currentActivity");
-                using var motor=activity.Call<AndroidJavaObject>("getSystemService","vibrator");
-                if(motor==null || !motor.Call<bool>("hasVibrator"))return;
-                using var effect=new AndroidJavaClass("android.os.VibrationEffect");
+                WarmPulse();
+                if(motor==null || effect==null)return;
                 using var pulse=effect.CallStatic<AndroidJavaObject>("createOneShot",(long)PulseLength(angle),angle<10?65:angle<30?120:220);
                 motor.Call("vibrate",pulse);
             }

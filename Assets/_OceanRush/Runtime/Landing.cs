@@ -23,6 +23,13 @@ namespace OceanRush
         private int mask;
         public int Chain {get;private set;}
         public int Flow {get;private set;}
+        public int Perfects {get;private set;}
+        public int BestFlow {get;private set;}
+        public int LongestChain {get;private set;}
+        public int RepeatCuts {get;private set;}
+        public int RepeatLost {get;private set;}
+        int used,pendingCuts,pendingLost;
+        public bool Used(Trick kind)=>kind!=Trick.None && (used&(1<<(int)kind))!=0;
         public int Capacity=>1+Mathf.Min(2,Flow/3);
         public static int RepeatShare(Trick last,Trick kind,int streak)=>
             last==kind?Mathf.Min(RepeatCap,streak+1):1;
@@ -49,7 +56,7 @@ namespace OceanRush
         {
             if (Fallen) return;
             Result = Grade.None;
-            mask=Chain=0; Pending = 100; PendingTrick=Trick.None;
+            mask=Chain=pendingCuts=pendingLost=0; Pending = 100; PendingTrick=Trick.None;
         }
 
         public void CreditFlip() => Credit(Trick.Front);
@@ -58,7 +65,10 @@ namespace OceanRush
             if(Pending==0 || !CanChain(kind)) return;
             mask|=1<<(int)kind;Chain++;
             PendingTrick=kind;
-            Pending+=RepeatAward(Last,kind,Repeats);
+            int award=RepeatAward(Last,kind,Repeats);
+            Pending+=award;
+            int lost=TrickBook.Base(kind)-award;
+            if(lost>0){pendingCuts++;pendingLost+=lost;}
         }
 
         public bool Resolve(float degrees) => Resolve(degrees,FallCause.None);
@@ -88,6 +98,11 @@ namespace OceanRush
             else
             {
                 Landings++;
+                if(Result==Grade.Perfect)Perfects++;
+                BestFlow=Mathf.Max(BestFlow,Flow);
+                LongestChain=Mathf.Max(LongestChain,Chain);
+                used|=mask;
+                RepeatCuts+=pendingCuts;RepeatLost+=pendingLost;
                 if(degrees<20)Clean++;
                 if(Scored(Trick.Front))Flips++;
                 if(Scored(Trick.Back))Flips++;

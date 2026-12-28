@@ -38,9 +38,12 @@ namespace OceanRush
             BuildAudio(); BuildBay(); BuildExplore();
             BuildPanel(safe);
             BuildHarbour();
-            compass=Line(rail,"Navigation",.316f,.565f,.368f,.077f,Ink,true);
+            var c=RideHud.CompassArea;
+            compass=Line(rail,"Navigation",c.x,c.y,c.width,c.height,Ink,true);
             Round((RectTransform)compass.transform.parent);
             compass.color=Aqua;
+            BuildCues();
+            input.EasySpin=true;
             lobby=!testingLegacy;
             RefreshPanel();
         }
@@ -87,6 +90,7 @@ namespace OceanRush
             JetStep();
             ExploreStep();
             MoveBay(dt);
+            CueStep();
             SoundStep(!wasFlying && motion.Flying,landed,collect);
             if(l.Fallen || (level!=null && motion.Time>=level.seconds && !motion.Flying) || ((mode==SessionMode.Sprint || Exploring) && motion.Time>=60))
             {

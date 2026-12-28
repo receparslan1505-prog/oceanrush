@@ -8,7 +8,25 @@ namespace OceanRush.Tests
 {
     internal static class AndroidPrototype
     {
-        const string Version = "0.11.0";
+        internal const string Version = "0.12.0";
+        internal const int VersionCode = 14;
+        internal const string SplashPath="Assets/_OceanRush/Runtime/Resources/"+SurfRide.LoadingArt+".png";
+
+        static void ApplySplash()
+        {
+            var importer=AssetImporter.GetAtPath(SplashPath) as TextureImporter;
+            if(importer!=null && (importer.mipmapEnabled || importer.npotScale!=TextureImporterNPOTScale.None))
+            {
+                importer.mipmapEnabled=false;importer.npotScale=TextureImporterNPOTScale.None;
+                importer.wrapMode=TextureWrapMode.Clamp;importer.SaveAndReimport();
+            }
+            var art=AssetDatabase.LoadAssetAtPath<Texture2D>(SplashPath);
+            PlayerSettings.SplashScreen.show=false;
+            PlayerSettings.SplashScreen.backgroundColor=SurfRide.LoadingTint;
+            var settings=new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            var splash=settings.FindProperty("androidSplashScreen");
+            if(splash!=null && art){splash.objectReferenceValue=art;settings.FindProperty("AndroidSplashScreenScale").intValue=2;settings.ApplyModifiedPropertiesWithoutUndo();}
+        }
         const string Request="Library/OceanRush.apk-request";
         [InitializeOnLoadMethod]
         static void OnReload()
@@ -55,7 +73,8 @@ namespace OceanRush.Tests
             }
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
             PlayerSettings.bundleVersion=Version;
-            PlayerSettings.Android.bundleVersionCode = 13;
+            PlayerSettings.Android.bundleVersionCode = VersionCode;
+            ApplySplash();
             PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
             PlayerSettings.Android.targetSdkVersion=AndroidSdkVersions.AndroidApiLevel36;
             EditorUserBuildSettings.buildAppBundle=false;

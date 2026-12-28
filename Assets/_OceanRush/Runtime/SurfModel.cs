@@ -71,14 +71,20 @@ namespace OceanRush
         public static float BalanceWindow=>Landing.FallLimit+BalanceAssist;
         public static float ApplyBalance(float error)=>Mathf.Max(0,error-BalanceAssist);
         public static bool InBalanceWindow(float rawError)=>rawError>Landing.FallLimit && rawError<=BalanceWindow;
+        public int Slowdowns {get;private set;}
+        public int BalanceSaves {get;private set;}
         void Impact(float error)
         {
-            if(Power==4 && PowerTime>0)error=ApplyBalance(error);
+            if(Power==4 && PowerTime>0)
+            {
+                if(InBalanceWindow(error))BalanceSaves++;
+                error=ApplyBalance(error);
+            }
             int before=landing.Score;
             if(error>Landing.FallLimit && Shield) { Shield=false; error=Landing.FallLimit; }
             landing.Resolve(error);
             if(Power==5 && PowerTime>0 && landing.Combo>1)ExtraScore+=landing.Score-before;
-            if(landing.Result==Grade.Perfect && PerfectLandingSlow) perfectSlowLeft=PerfectSlowDuration;
+            if(landing.Result==Grade.Perfect && PerfectLandingSlow) { perfectSlowLeft=PerfectSlowDuration; Slowdowns++; }
             if(landing.Fallen) Speed=0;
         }
         public Landing Landing => landing;

@@ -106,3 +106,9 @@ Editörde bir tam üretim yaklaşık 0,26 saniye sürdü. Telefonda müzik açı
 2. Play Mode içinde menüden sürüşe geçişi, dünya değişimini, duraklatmayı, düşüşü ve müzik ile efekt anahtarlarını dinle.
 3. Telefonda katman seviyelerini ayarla. Tam yoğunlukta toplam müzik eski döngüden daha yüksek olabilir; `AudioLayerMix.Target` içindeki katsayılar buradan düşürülür.
 4. OR-097 ve OR-098 dünyaları eklendiğinde `profile.world` 3 ve 4 değerleri hazır temaları kullanır.
+
+## main birleştirmesi · 28 Aralık 2026
+
+`d999a4a` main dalına `a01db94` ile birleştirildi. Birleştirme sonrası EditMode **273/273** geçti (10:00:30 UTC). OR-105 ve OR-111 yol haritasında kapatıldı.
+
+OR-111, `Builds/OceanRush-fix16.apk` ile emulator-5554 üzerinde denendi. logcat içinde `Audio layers unavailable` veya Unity istisnası görülmedi. Tur raporu `Ses katmanları: Paradise Bay / menü var / ipucu var` yazdı ve Android ses akışı `started` durumundaydı. Ses kulakla dinlenmedi; telefon seviye ayarı açık. Ayrıntılar [düzeltme raporunda](../Fixes/Report.md).

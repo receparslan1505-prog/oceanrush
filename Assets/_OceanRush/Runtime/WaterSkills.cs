@@ -34,7 +34,10 @@ namespace OceanRush
         void Report(SurfaceMove move,int points)
         {
             Last=move; LastAward=points; Bonus+=points; Feedback=1.05f;
+            used|=1<<(int)move;
         }
+        int used;
+        public bool Used(SurfaceMove move)=>move!=SurfaceMove.None && (used&(1<<(int)move))!=0;
         public float Stroke(float dt,float slope,float elevation,float steer,float trim,float speed,bool air)
         {
             Feedback=Mathf.Max(0,Feedback-dt);

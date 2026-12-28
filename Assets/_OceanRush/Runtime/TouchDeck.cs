@@ -103,7 +103,19 @@ namespace OceanRush
             thumb.anchoredPosition=action.Stick*radius*.63f;
             skillGlow.color=action.Boost || action.Grab || action.Spin || action.Flip!=0?
                 new Color(.07f,.94f,.81f,.56f):new Color(.08f,.44f,.53f,.16f);
-            skillLabel.text=motion.Flying?L("↑ TAKLA ↓\n‹ 360° ›\nTUT · 540","↑ FLIP ↓\n‹ 360° ›\nGRAB · 540"):L("↑\nHIZ\n↓","↑\nBOOST\n↓");
+            skillLabel.text=motion.Flying?AirPad(motion.Landing,motion.SpinKind,profile.english):L("↑\nHIZ\n↓","↑\nBOOST\n↓");
+        }
+        internal static string AirPad(Landing l,Trick spinning,bool en)
+        {
+            bool spun=l.Scored(Trick.Spin) || l.Scored(Trick.Reverse) || spinning==Trick.Spin || spinning==Trick.Reverse;
+            int chain=l.Chain+(spinning!=Trick.None?1:0);
+            if(spun && chain<l.Capacity && !l.Scored(Trick.Spin540) && spinning!=Trick.Spin540)
+            {
+                bool back=l.Scored(Trick.Reverse) || spinning==Trick.Reverse;
+                return en?(back?"‹ 540°\nSWIPE AGAIN\nHOLD · GRAB":"540° ›\nSWIPE AGAIN\nHOLD · GRAB"):
+                    (back?"‹ 540°\nTEKRAR KAYDIR\nTUT · TUTUŞ":"540° ›\nTEKRAR KAYDIR\nTUT · TUTUŞ");
+            }
+            return en?"↑ FLIP ↓\n‹REV 360›\nHOLD · GRAB":"↑ TAKLA ↓\n‹TERS 360›\nTUT · TUTUŞ";
         }
         void RotatePreview(bool tap,Vector2 pos)
         {

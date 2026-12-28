@@ -126,6 +126,7 @@ namespace OceanRush
                 case Page.Explore: ExploreMenu(); break;
                 case Page.Wildlife: WildlifeMenu(); break;
                 case Page.Career:
+                    PrefetchGhosts();
                     title.text=WorldName;
                     caption.text=L("Bölümler","Stages")+$"   {chapter*5+1} – {chapter*5+5}   /   20";
                     for(int j=0;j<5;j++)

@@ -140,10 +140,10 @@ Her aşamada oyun içi kayıt, test sonucu ve Android deneme APK'sı hazırla. S
 - [ ] **OR-099** Onaylanan tasarımla toplam 100 bölüme genişlet
 - [ ] **OR-100** Günlük ve haftalık mücadeleleri dengele
 - [ ] **OR-101** Şampiyona modunu prototiple
-- [ ] **OR-102** Hayalet yarış ve ortak rota fizibilitesini güncelle
-- [ ] **OR-103** Başarım ve sıralama için çevrimdışı alternatif tasarla
-- [ ] **OR-104** Bulut kayıt çakışması ve hesap kararlarını değerlendir
-- [ ] **OR-105** Ses katmanlarını ve özgün müzik ihtiyacını değerlendir
+- [x] **OR-102** Hayalet yarış ve ortak rota fizibilitesini güncelle · [Sosyal raporu](Social/Report.md)
+- [x] **OR-103** Başarım ve sıralama için çevrimdışı alternatif tasarla · [Sosyal raporu](Social/Report.md)
+- [x] **OR-104** Bulut kayıt çakışması ve hesap kararlarını değerlendir · [Değerlendirme tamam, sahip kararları açık](Social/Report.md)
+- [x] **OR-105** Ses katmanlarını ve özgün müzik ihtiyacını değerlendir · [Ses raporu](Audio/Report.md)
 - [ ] **OR-106** Kalite seçimini cihaz ölçümlerine göre ayarla
 - [ ] **OR-107** S22'de 30 ve 60 FPS için iki ayrı 30 dakika ölç
 - [ ] **OR-108** Çevrimdışı açılış, kilit, süreç ölümü ve kayıt yükseltmesini doğrula
@@ -152,6 +152,6 @@ Her aşamada oyun içi kayıt, test sonucu ve Android deneme APK'sı hazırla. S
 
 ## 11. Sonraki adımlar
 
-- [ ] **OR-111** Ses ve müzik katmanlarını oyuna uygula
+- [x] **OR-111** Ses ve müzik katmanlarını oyuna uygula · [Ses raporu](Audio/Report.md) · [Emülatör denetimi](Fixes/Report.md)
 - [ ] **OR-112** Günlük seri ve ödül takibini oynanabilir yap
 - [ ] **OR-113** Android emülatör regresyon turunu otomatikleştir

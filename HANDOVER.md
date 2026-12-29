@@ -18,9 +18,9 @@ Kaynak gerçekler:
 | Yerel kök | `C:/Users/aslan/Documents/Codex/2026-12-26/new-chat/OceanRush` |
 | GitHub | `https://github.com/receparslan1505-prog/oceanrush` |
 | Dal | `main` |
-| HEAD | `3464aa5` — Maya için menüde tüm tahtayı kadraja al ve dalga dönüşünde gövde yatışını göster |
-| Uzak | `origin/main` = `3464aa5` |
-| Çalışma ağacı | Temiz. Commitlenmemiş kaynak değişikliği yok. |
+| Oyun kaynağı | `3464aa5` — Maya için menüde tüm tahtayı kadraja al ve dalga dönüşünde gövde yatışını göster |
+| Devir kaydı | Bu dosya `main` üzerine ayrı bir commit olarak eklendi. Güncel HEAD için `git log -1` bak. |
+| Çalışma ağacı | Devir yazılırken temizdi. Commitlenmemiş kaynak değişikliği yoktu. |
 | Sürüm | `0.12.0`, Android `versionCode` 14 |
 | Paket | `com.oceanrush.prototype` |
 | Unity | `6000.7.1f1` |
@@ -341,7 +341,7 @@ Bu yol makineye özeldir. Yeni yönetim gerekirse raporu ayrıca kopyalamalıdı
 ## 11. Yeni yönetimin ilk kontrol listesi
 
 1. Bu dosyayı, `TASKS.md` ve `Docs/AndroidRoadmap.md` dosyalarını oku.
-2. `git status` ile `main` ve `3464aa5` doğrula.
+2. `git status` ile `main`in `origin/main` ile aynı olduğunu doğrula. Oyun kaynağı `3464aa5` üzerindedir; bu dosya ondan sonraki devir commit’indedir.
 3. Ana projede taze EditMode çalıştır. Geçici kopya XML’ini tek kanıt sayma.
 4. `Builds/OceanRush-Maya-rebuild.apk` dosyasının durduğunu kontrol et.
 5. Sahibin Maya APK bakışını bekle. Hareket adımını erken başlatma.

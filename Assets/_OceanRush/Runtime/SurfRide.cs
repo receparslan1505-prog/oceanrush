@@ -29,7 +29,7 @@ namespace OceanRush
         private RideHud hud;
         private float cameraHeight;
         private void OnEnable() => EnhancedTouchSupport.Enable();
-        private void OnDisable() { input.Clear(); EnhancedTouchSupport.Disable(); }
+        private void OnDisable() { StopReplay(); input.Clear(); EnhancedTouchSupport.Disable(); }
         private void OnApplicationFocus(bool focus) { if (!focus) { FlushGhosts(); if(profile!=null) {Persist();if(motion.Course && !finished && !motion.Landing.Fallen && !suspended)PauseRun(true);} FinishSample(); input.Clear(); waitForRelease=true; } }
         private void OnApplicationPause(bool paused) { if(paused) OnApplicationFocus(false); }
         private Vector3[] vertices = new Vector3[Swell.Side*Swell.Side];
@@ -131,8 +131,14 @@ namespace OceanRush
             var pos=tap?Mouse.current.position.ReadValue():Vector2.zero;
             foreach(var touch in UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches)
                 if(touch.phase==UnityEngine.InputSystem.TouchPhase.Began) { tap=true; pos=touch.screenPosition; break; }
+            if(Replaying)
+            {
+                StepReplay(Time.unscaledDeltaTime,tap || keys!=null && keys.escapeKey.wasPressedThisFrame);
+                return;
+            }
             if(HandlePanel(tap,pos))
             {
+                if(Replaying)return;
                 if(LobbySceneMoves(lobby)) { LinkStep(Time.deltaTime); LobbyIdle(Time.deltaTime); }
                 else if(finished)
                 {
@@ -169,6 +175,7 @@ namespace OceanRush
 
         public void Restart()
         {
+            StopReplay();
             float began=Time.realtimeSinceStartup;
             input.Clear();
             waitForRelease=true;
@@ -330,9 +337,17 @@ namespace OceanRush
             if(sky!=null)sky.position=view.transform.position;
         }
 
+        void DrawSwell(float x,float z,float t)
+        {
+            Swell.Fill(vertices,x,z,t,motion.Profile);
+            ocean.vertices=vertices;
+            ocean.RecalculateNormals();
+            ocean.bounds=new Bounds(new Vector3(x,0,z),new Vector3(680,36,680));
+        }
+
         public void Advance(float seconds, RideCommand command)
         {
-            if(suspended)return;
+            if(suspended || Replaying || finished)return;
             bool wasFlying=motion.Flying, wasFallen=motion.Landing.Fallen;
             seconds*=ExploreAirScale(Exploring,power,motion.Flying);
             motion.PerfectLandingSlow=profile.perfectLandingSlow;
@@ -349,10 +364,7 @@ namespace OceanRush
                 return;
             }
             float x=motion.Lateral, z=motion.Distance, t=(float)motion.Time;
-            Swell.Fill(vertices,x,z,t,motion.Profile);
-            ocean.vertices=vertices;
-            ocean.RecalculateNormals();
-            ocean.bounds=new Bounds(new Vector3(x,0,z),new Vector3(680,36,680));
+            DrawSwell(x,z,t);
             var center=new Vector3(x,0,z);
             Pose pose=Swell.Board(center,motion.BoardYaw/32,t,1,motion.Profile);
             float clearance = motion.Flying ? Mathf.Max(0,motion.FlightY-pose.position.y) : 0;
@@ -368,6 +380,7 @@ namespace OceanRush
             }
             else pose.rotation *= Quaternion.Euler(-motion.Trim*7,18*motion.Skills.Carve,-14*motion.Skills.Carve);
             Deck.SetPositionAndRotation(pose.position,pose.rotation);
+            if(!lobby) replay.Record(motion.Time,pose);
             Controls(command);
             WakeStep(seconds,wasFlying && !motion.Flying);
             impact=wasFlying && !motion.Flying ? Mathf.Clamp(motion.Touchdown*.16f,.56f,1.32f) : Mathf.Max(0,impact-seconds*3);

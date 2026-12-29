@@ -83,6 +83,9 @@ namespace OceanRush
         }
         void ResetBay()
         {
+            replay.Clear();
+            if(replayDeck)Destroy(replayDeck.gameObject);
+            replayDeck=null;
             FinishSample();
             runId=profile.paidRun+1;deltaXp=deltaCoins=0;
             finished=primary=false; earned=0; nextHud=recordUntil=0;
@@ -118,6 +121,7 @@ namespace OceanRush
                 if(primary) SaveTrace();
                 if(finished) page=cupRoute.HasValue?Page.Cup:Page.Result;
                 BankRun();
+                if(finished && page==Page.Result)PrepareReplay();
                 RefreshPanel();
             }
             else if(RecordBreakUpdates(Exploring,mode==SessionMode.Practice,Points,profile.record,landed,collect))
@@ -171,7 +175,7 @@ namespace OceanRush
         }
         void BankRun()
         {
-            if(mode==SessionMode.Practice || lobby || testingLegacy) return;
+            if(Replaying || mode==SessionMode.Practice || lobby || testingLegacy) return;
             var now=System.DateTime.UtcNow;
             if(Exploring)
             {

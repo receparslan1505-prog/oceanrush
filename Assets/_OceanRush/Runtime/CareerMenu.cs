@@ -30,6 +30,8 @@ namespace OceanRush
             metrics=Line(rail,"Run",.25f,.88f,.47f,.075f,Ink,true);
             hint=Line(rail,"Coach",.14f,.035f,.72f,.105f,Ink,true);
             sheet=RideHud.Box("Travel desk",safe,0,0,1,1);
+            replayLabel=Line(safe,"Replay",.04f,.07f,.31f,.105f,Ink,true);
+            replayLabel.transform.parent.gameObject.SetActive(false);
             card=RideHud.Box("Panel",sheet,.40f,.035f,.575f,.93f);
             RideHud.ColorBox(card,Ink);
             bank=Line(card,"Balance",.045f,.90f,.91f,.055f,Aqua);
@@ -181,10 +183,13 @@ namespace OceanRush
         }
         void LineResult()
         {
+            if(replay.Count>=2)
+                Button(L("Hareketi izle","Watch replay"),.045f,.46f,.31f,.15f,BeginReplay,true);
             string outcome=level==null?L("Süre doldu","Time up"):primary?L("Hedef tamam","Goal met"):
                 L("Eksik hedef • ","Missed goal • ")+NameOf(level.goals[0].kind);
             footer.text=RideHud.LastLanding(motion.Landing,profile.english)+"    /    "+outcome;
-            Button(motion.Barrels?$"{motion.Skills.TubeSeconds:F1} s    •    {L("İdeal","Ideal")} {motion.Skills.IdealSeconds:F1} s    •    +{motion.Skills.ExitBonus}":level==null?$"{(int)motion.Distance} m   ×{motion.Landing.BestCombo}":Goals(),.045f,.46f,.91f,.15f,null);
+            float left=replay.Count>=2?.37f:.045f;
+            Button(motion.Barrels?$"{motion.Skills.TubeSeconds:F1} s    •    {L("İdeal","Ideal")} {motion.Skills.IdealSeconds:F1} s    •    +{motion.Skills.ExitBonus}":level==null?$"{(int)motion.Distance} m   ×{motion.Landing.BestCombo}":Goals(),left,.46f,.955f-left,.15f,null);
             if(level!=null && primary && selected%20<19) Cell(2,L("Sonraki","Next"),()=>PlayCourse(selected+1),true);
             if(Exploring) Cell(3,L("Keşif","Explore"),()=>{GoHome();Menu(Page.Explore);});
             else Cell(3,L("Bölümler","Stages"),()=>Menu(Page.Career));

@@ -9,6 +9,29 @@ namespace OceanRush.Tests
         static Pose Sample(float z,float yaw=0) => new Pose(Vector3.forward*z,Quaternion.Euler(0,yaw,0));
 
         [Test]
+        public void ReplayBlocksLiveStepsAndSettlementEvenOnTheLastFrame()
+        {
+            var root=new GameObject("Replay guard");
+            root.SetActive(false);
+            try
+            {
+                var ride=root.AddComponent<SurfRide>();
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                var profile=BaySave.Fresh();
+                typeof(SurfRide).GetField("profile",flags).SetValue(ride,profile);
+                var copy=new GameObject("Replay board").transform;
+                copy.SetParent(root.transform,false);
+                typeof(SurfRide).GetField("replayDeck",flags).SetValue(ride,copy);
+                var before=JsonUtility.ToJson(profile);
+                ride.Advance(.2f,default);
+                typeof(SurfRide).GetMethod("BankRun",flags).Invoke(ride,null);
+                Assert.AreEqual(0,ride.Motion.Time);
+                Assert.AreEqual(before,JsonUtility.ToJson(profile));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void ReplayRetainsTheFlipAndTouchdownFromSurfMotion()
         {
             var buffer=new ReplayBuffer();

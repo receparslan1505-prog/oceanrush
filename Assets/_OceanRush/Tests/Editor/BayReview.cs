@@ -7,6 +7,48 @@ namespace OceanRush.Tests
 {
     static class BayReview
     {
+        public static void VerifyReplay(SurfRide ride,System.Action<string> capture)
+        {
+            if(!ride.testingLegacy)throw new System.Exception("Preview needs a temporary profile");
+            ride.PlayCourse(0);
+            for(int i=0;i<650 && !ride.Done && !ride.Motion.Landing.Fallen;i++)
+                ride.Advance(.1f,Pilot(ride.Motion,0));
+            if(!ride.Done)throw new System.Exception("No result");
+            var canvas=Object.FindAnyObjectByType<SafeAreaPanel>().GetComponentInParent<Canvas>();
+            void Shot(string name)
+            {
+                canvas.renderMode=RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera=Camera.main;
+                canvas.planeDistance=Camera.main.nearClipPlane+.05f;
+                Canvas.ForceUpdateCanvases();
+                capture("Logs/"+name+".png");
+                canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+                Canvas.ForceUpdateCanvases();
+            }
+            var profile=typeof(SurfRide).GetField("profile",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(ride);
+            string saved=JsonUtility.ToJson(profile);
+            var result=(ride.Motion.Time,ride.Points,ride.Passed,ride.Deck.position,ride.Deck.rotation);
+            var eye=Camera.main.transform.position;
+            Shot("ReplayResult");
+            foreach(bool cancel in new[]{false,true})
+            {
+                var label=System.Array.Find(canvas.GetComponentsInChildren<UnityEngine.UI.Text>(),x=>x.text=="Hareketi izle" || x.text=="Watch replay");
+                var pos=RectTransformUtility.WorldToScreenPoint(null,label.transform.position);
+                typeof(SurfRide).GetMethod("HandlePanel",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)
+                    .Invoke(ride,new object[]{true,pos});
+                if(ride.Deck.gameObject.activeSelf)throw new System.Exception("Replay did not start");
+                ride.Advance(.1f,default);
+                ride.StepReplay(1.8f,false);
+                if(!cancel)Shot("ReplayPlaying");
+                ride.StepReplay(5,cancel);
+                if(!cancel)ride.StepReplay(.1f,false);
+                if(!ride.Done || !ride.Deck.gameObject.activeSelf || Camera.main.transform.position!=eye ||
+                    result!=(ride.Motion.Time,ride.Points,ride.Passed,ride.Deck.position,ride.Deck.rotation) ||
+                    saved!=JsonUtility.ToJson(profile))throw new System.Exception("Replay changed the result or profile");
+            }
+            Debug.Log("OR-090: replay finished, cancelled and restored result, camera and profile");
+        }
+
         static void VerifyPanel(SurfRide ride,System.Action<string> capture)
         {
             var screen=InputSystem.AddDevice<Touchscreen>();

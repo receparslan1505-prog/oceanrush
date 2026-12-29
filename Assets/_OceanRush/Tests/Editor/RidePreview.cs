@@ -11,6 +11,7 @@ namespace OceanRush.Tests
     {
         private const string Request="Library/OceanRush.preview";
         private const string Active="OceanRush.PreviewActive";
+        private const string Replay="OceanRush.ReplayPreview";
         private static Vector3 front, rear;
         private static int samples;
         private static bool capturedJump;
@@ -20,7 +21,27 @@ namespace OceanRush.Tests
         {
             if(Application.isBatchMode) return;
             if(SessionState.GetBool(Active,false)) EditorApplication.update+=Check;
+            else if(File.Exists("Library/OceanRush.replay")) EditorApplication.delayCall+=PreviewReplay;
             else if(File.Exists(Request)) EditorApplication.delayCall+=Begin;
+        }
+
+        [MenuItem("Ocean Rush/Verify result replay")]
+        static void PreviewReplay()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+            if(EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {
+                EditorApplication.delayCall+=PreviewReplay;
+                return;
+            }
+            if(File.Exists("Library/OceanRush.replay"))
+                File.Move("Library/OceanRush.replay","Logs/ReplayRequest-"+System.DateTime.UtcNow.Ticks);
+            var scene=SceneManager.GetActiveScene();
+            if(scene.isDirty || SceneManager.sceneCount!=1)return;
+            if(scene.path=="")EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
+            if(SceneManager.GetActiveScene().path!="Assets/Scenes/SampleScene.unity")return;
+            SessionState.SetBool(Replay,true);
+            Begin();
         }
 
         [MenuItem("Ocean Rush/Preview ride and verify feet")]
@@ -67,6 +88,12 @@ namespace OceanRush.Tests
             {
                 Debug.LogError("Ocean Rush preview timed out or missing board");
                 Stop();
+                return;
+            }
+            if(SessionState.GetBool(Replay,false))
+            {
+                try { BayReview.VerifyReplay(ride,Capture); }
+                finally { Stop(); }
                 return;
             }
             if(File.Exists("Library/OceanRush.traverse"))
@@ -228,6 +255,7 @@ namespace OceanRush.Tests
 
         private static void Stop()
         {
+            SessionState.SetBool(Replay,false);
             SessionState.SetBool(Active,false);
             EditorApplication.update-=Check;
             EditorApplication.delayCall+=()=>{if(EditorApplication.isPlaying) EditorApplication.ExitPlaymode();};
